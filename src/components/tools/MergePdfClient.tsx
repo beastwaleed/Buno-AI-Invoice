@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   FileStack,
   Upload,
@@ -12,7 +12,9 @@ import {
   Plus,
   RefreshCw,
   FileText,
-  AlertCircle,
+  Sparkles,
+  Layers,
+  Eye,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ToolsLayout } from "./ToolsLayout";
@@ -20,20 +22,86 @@ import {
   mergePdfFiles,
   getPdfPageCount,
   MergePdfFileItem,
+  MergeMode,
+  MergePageSize,
 } from "@/lib/pdf/mergePdf";
 
 export const MergePdfClient: React.FC = () => {
   const [files, setFiles] = useState<MergePdfFileItem[]>([]);
   const [isMerging, setIsMerging] = useState(false);
   const [outputFilename, setOutputFilename] = useState("merged-document.pdf");
+
+  // Smart Packing Options (Default: smart-pack)
+  const [mergeMode, setMergeMode] = useState<MergeMode>("smart-pack");
+  const [pageSize, setPageSize] = useState<MergePageSize>("a4");
+  const [gapPoints, setGapPoints] = useState<number>(14);
+  const [showDivider, setShowDivider] = useState<boolean>(true);
+
   const [mergedResult, setMergedResult] = useState<{
     blob: Blob;
+    uint8Array: Uint8Array;
     url: string;
     pageCount: number;
+    sourcePageCount: number;
+    modeUsed: MergeMode;
     size: number;
   } | null>(null);
 
+  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+  const [isGeneratingPreview, setIsGeneratingPreview] = useState(false);
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Render thumbnails of the merged PDF so the user can visually verify packed pages immediately
+  useEffect(() => {
+    if (!mergedResult) {
+      setPreviewUrls([]);
+      return;
+    }
+
+    let cancelled = false;
+    const renderPreviews = async () => {
+      setIsGeneratingPreview(true);
+      try {
+        const pdfjsLib = await import("pdfjs-dist");
+        if (typeof window !== "undefined" && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+        }
+        const loadingTask = pdfjsLib.getDocument({
+          data: new Uint8Array(mergedResult.uint8Array),
+        });
+        const pdf = await loadingTask.promise;
+        const maxPreview = Math.min(pdf.numPages, 6);
+        const urls: string[] = [];
+
+        for (let i = 1; i <= maxPreview; i++) {
+          if (cancelled) return;
+          const page = await pdf.getPage(i);
+          const vp = page.getViewport({ scale: 0.65 });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(vp.width);
+          canvas.height = Math.round(vp.height);
+          const ctx = canvas.getContext("2d");
+          if (!ctx) continue;
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          urls.push(canvas.toDataURL("image/png"));
+        }
+
+        if (!cancelled) setPreviewUrls(urls);
+      } catch (err) {
+        console.error("Failed to generate merged preview:", err);
+      } finally {
+        if (!cancelled) setIsGeneratingPreview(false);
+      }
+    };
+
+    renderPreviews();
+    return () => {
+      cancelled = true;
+    };
+  }, [mergedResult]);
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return;
@@ -57,6 +125,28 @@ export const MergePdfClient: React.FC = () => {
 
     setFiles((prev) => [...prev, ...newItems]);
     e.target.value = "";
+  };
+
+  const handleDropFiles = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (!e.dataTransfer.files || e.dataTransfer.files.length === 0) return;
+    const dropped = Array.from(e.dataTransfer.files);
+    const newItems: MergePdfFileItem[] = [];
+    for (const f of dropped) {
+      if (f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf")) {
+        toast.error(`${f.name} is not a valid PDF file`);
+        continue;
+      }
+      const pageCount = await getPdfPageCount(f);
+      newItems.push({
+        id: `${f.name}-${Date.now()}-${Math.random()}`,
+        file: f,
+        name: f.name,
+        size: f.size,
+        pageCount,
+      });
+    }
+    setFiles((prev) => [...prev, ...newItems]);
   };
 
   const handleMoveUp = (index: number) => {
@@ -92,16 +182,31 @@ export const MergePdfClient: React.FC = () => {
     }
 
     setIsMerging(true);
-    const toastId = toast.loading("Merging PDF files locally...");
+    const toastId = toast.loading(
+      mergeMode === "smart-pack"
+        ? "Analyzing content & packing partial pages together..."
+        : "Merging PDF files locally..."
+    );
 
     try {
-      const { blob, pageCount } = await mergePdfFiles(files.map((f) => f.file));
-      const url = URL.createObjectURL(blob);
+      const result = await mergePdfFiles(
+        files.map((f) => f.file),
+        {
+          mode: mergeMode,
+          pageSize,
+          gapPoints,
+          showDivider,
+        }
+      );
+      const url = URL.createObjectURL(result.blob);
       setMergedResult({
-        blob,
+        blob: result.blob,
+        uint8Array: result.uint8Array,
         url,
-        pageCount,
-        size: blob.size,
+        pageCount: result.pageCount,
+        sourcePageCount: result.sourcePageCount,
+        modeUsed: result.modeUsed,
+        size: result.blob.size,
       });
       toast.success("PDFs merged successfully!", { id: toastId });
     } catch (err: any) {
@@ -134,16 +239,22 @@ export const MergePdfClient: React.FC = () => {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
+  const pagesSaved = mergedResult
+    ? Math.max(0, mergedResult.sourcePageCount - mergedResult.pageCount)
+    : 0;
+
   return (
     <ToolsLayout
       title="Merge PDF Files"
-      subtitle="Combine multiple PDF documents into one seamless file with custom ordering. 100% free and client-side."
+      subtitle="Smart Auto-Pack automatically combines multiple half-page or partial PDFs onto shared pages — or merge them page-by-page. 100% client-side."
       activeTool="merge"
     >
       <div className="space-y-6">
         {/* Upload Zone if empty */}
         {files.length === 0 && !mergedResult && (
           <div
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={handleDropFiles}
             onClick={() => fileInputRef.current?.click()}
             className="border-2 border-dashed border-[#CBD5E1] hover:border-[#4468E8] bg-white rounded-2xl p-8 sm:p-12 text-center cursor-pointer transition-all hover:bg-[#EEF2FF]/20 group shadow-subtle space-y-4"
           >
@@ -155,8 +266,8 @@ export const MergePdfClient: React.FC = () => {
               <h3 className="font-serif font-bold text-base sm:text-lg text-[#202124]">
                 Choose PDF files to merge
               </h3>
-              <p className="text-xs text-[#70757A] mt-1 max-w-sm mx-auto">
-                Drag and drop your PDF documents here, or click to browse files from your computer.
+              <p className="text-xs text-[#70757A] mt-1 max-w-md mx-auto">
+                Drag and drop multiple PDFs here. Partial &amp; half-page PDFs are automatically packed together onto single pages to eliminate wasted whitespace.
               </p>
             </div>
 
@@ -178,9 +289,9 @@ export const MergePdfClient: React.FC = () => {
           </div>
         )}
 
-        {/* File Queue & Organization */}
+        {/* File Queue, Merge Mode & Organization */}
         {files.length > 0 && !mergedResult && (
-          <div className="bg-white rounded-2xl border border-[#E8E8E5] p-5 sm:p-6 shadow-subtle space-y-4">
+          <div className="bg-white rounded-2xl border border-[#E8E8E5] p-5 sm:p-6 shadow-subtle space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#F0F0EE]">
               <div>
                 <h3 className="font-serif font-bold text-base text-[#202124] flex items-center gap-2">
@@ -190,7 +301,7 @@ export const MergePdfClient: React.FC = () => {
                   </span>
                 </h3>
                 <p className="text-xs text-[#70757A] mt-0.5">
-                  Use the arrows to adjust page ordering before merging.
+                  Use the arrows to reorder files before merging.
                 </p>
               </div>
 
@@ -223,7 +334,7 @@ export const MergePdfClient: React.FC = () => {
             </div>
 
             {/* List of files */}
-            <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
               {files.map((item, index) => (
                 <div
                   key={item.id}
@@ -277,8 +388,100 @@ export const MergePdfClient: React.FC = () => {
               ))}
             </div>
 
+            {/* Merge Layout Mode Panel */}
+            <div className="rounded-xl border border-[#E8E8E5] bg-[#FAFAF8] p-4 space-y-3">
+              <div className="text-xs font-bold text-[#202124] flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#4468E8]" />
+                <span>Page Layout Mode</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setMergeMode("smart-pack")}
+                  className={`text-left p-3 rounded-xl border transition-all ${
+                    mergeMode === "smart-pack"
+                      ? "bg-white border-[#4468E8] ring-2 ring-[#4468E8]/20 shadow-2xs"
+                      : "bg-white/60 border-[#E8E8E5] hover:bg-white"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#202124] flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-[#4468E8]" />
+                      <span>Smart Auto-Pack</span>
+                    </span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#EEF2FF] text-[#4468E8] font-semibold">
+                      Recommended
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#70757A] mt-1 leading-relaxed">
+                    Combines 2 half-pages, 3 partial PDFs, or short receipts onto 1 page automatically by trimming blank whitespace.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setMergeMode("standard")}
+                  className={`text-left p-3 rounded-xl border transition-all ${
+                    mergeMode === "standard"
+                      ? "bg-white border-[#4468E8] ring-2 ring-[#4468E8]/20 shadow-2xs"
+                      : "bg-white/60 border-[#E8E8E5] hover:bg-white"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#202124] flex items-center gap-1.5">
+                      <Layers className="w-3.5 h-3.5 text-[#5F6368]" />
+                      <span>Standard Append</span>
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#70757A] mt-1 leading-relaxed">
+                    Keeps every source page on its own separate page in sequential order.
+                  </p>
+                </button>
+              </div>
+
+              {mergeMode === "smart-pack" && (
+                <div className="pt-2 border-t border-[#E8E8E5] flex flex-wrap items-center gap-4 text-xs">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-[#70757A] font-medium">Sheet Size:</span>
+                    <select
+                      value={pageSize}
+                      onChange={(e) => setPageSize(e.target.value as MergePageSize)}
+                      className="px-2 py-1 rounded-lg border border-[#E8E8E5] bg-white text-xs font-medium"
+                    >
+                      <option value="a4">A4</option>
+                      <option value="letter">US Letter</option>
+                    </select>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-[#70757A] font-medium">Spacing:</span>
+                    <select
+                      value={gapPoints}
+                      onChange={(e) => setGapPoints(Number(e.target.value))}
+                      className="px-2 py-1 rounded-lg border border-[#E8E8E5] bg-white text-xs font-medium"
+                    >
+                      <option value={8}>Compact</option>
+                      <option value={14}>Normal</option>
+                      <option value={24}>Spacious</option>
+                    </select>
+                  </div>
+
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-[#5F6368] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={showDivider}
+                      onChange={(e) => setShowDivider(e.target.checked)}
+                      className="rounded border-slate-300 text-[#4468E8] focus:ring-[#4468E8]"
+                    />
+                    <span>Subtle separator line between combined PDFs</span>
+                  </label>
+                </div>
+              )}
+            </div>
+
             {/* Merge Settings & Action Bar */}
-            <div className="pt-4 border-t border-[#F0F0EE] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+            <div className="pt-3 border-t border-[#F0F0EE] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
               <div className="flex items-center gap-2 max-w-sm w-full">
                 <span className="text-xs text-[#70757A] whitespace-nowrap">Output Name:</span>
                 <input
@@ -297,15 +500,15 @@ export const MergePdfClient: React.FC = () => {
                 className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#4468E8] hover:bg-[#3455D1] disabled:opacity-50 text-white text-xs font-semibold rounded-xl shadow-sm transition-all"
               >
                 <FileStack className="w-4 h-4" />
-                <span>{isMerging ? "Merging..." : "Merge Files into 1 PDF"}</span>
+                <span>{isMerging ? "Merging..." : "Merge PDFs Now"}</span>
               </button>
             </div>
           </div>
         )}
 
-        {/* Success / Download State */}
+        {/* Success / Visual Preview / Download State */}
         {mergedResult && (
-          <div className="bg-white rounded-2xl border border-[#E8E8E5] p-6 sm:p-8 shadow-subtle text-center space-y-5 animate-in fade-in zoom-in-95">
+          <div className="bg-white rounded-2xl border border-[#E8E8E5] p-6 sm:p-8 shadow-subtle text-center space-y-6 animate-in fade-in zoom-in-95">
             <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto shadow-xs">
               <CheckCircle2 className="w-8 h-8" />
             </div>
@@ -314,10 +517,67 @@ export const MergePdfClient: React.FC = () => {
               <h3 className="font-serif font-bold text-lg text-[#202124]">
                 PDFs Merged Successfully!
               </h3>
-              <p className="text-xs text-[#70757A] mt-1 max-w-sm mx-auto">
-                Your merged document has {mergedResult.pageCount} pages ({formatSize(mergedResult.size)}) and is ready to download.
+              <p className="text-xs text-[#70757A] mt-1 max-w-md mx-auto">
+                Merged {mergedResult.sourcePageCount} source{" "}
+                {mergedResult.sourcePageCount === 1 ? "page" : "pages"} into{" "}
+                <strong className="text-[#202124]">
+                  {mergedResult.pageCount} output {mergedResult.pageCount === 1 ? "page" : "pages"}
+                </strong>{" "}
+                ({formatSize(mergedResult.size)}).
+                {pagesSaved > 0 && (
+                  <span className="inline-block ml-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">
+                    Saved {pagesSaved} {pagesSaved === 1 ? "page" : "pages"}!
+                  </span>
+                )}
               </p>
             </div>
+
+            {/* Live Page Preview Grid */}
+            {(isGeneratingPreview || previewUrls.length > 0) && (
+              <div className="bg-[#FAFAF8] border border-[#E8E8E5] rounded-xl p-4 space-y-3 text-left">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#5F6368]">
+                  <span className="flex items-center gap-1.5">
+                    <Eye className="w-3.5 h-3.5 text-[#4468E8]" />
+                    <span>Merged Output Preview</span>
+                  </span>
+                  <span className="font-mono text-[11px] text-[#9AA0A6]">
+                    Showing {previewUrls.length} of {mergedResult.pageCount} page
+                    {mergedResult.pageCount === 1 ? "" : "s"}
+                  </span>
+                </div>
+
+                {isGeneratingPreview ? (
+                  <div className="py-8 flex justify-center">
+                    <div className="w-6 h-6 border-2 border-[#4468E8] border-t-transparent rounded-full animate-spin" />
+                  </div>
+                ) : (
+                  <div
+                    className={
+                      previewUrls.length === 1
+                        ? "flex justify-center"
+                        : previewUrls.length === 2
+                        ? "grid grid-cols-1 sm:grid-cols-2 gap-4 justify-items-center max-w-lg mx-auto"
+                        : "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 justify-items-center"
+                    }
+                  >
+                    {previewUrls.map((url, idx) => (
+                      <div key={idx} className="space-y-1.5 w-full max-w-[230px]">
+                        <div className="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
+                          <img
+                            src={url}
+                            alt={`Merged Page ${idx + 1}`}
+                            className="w-full h-auto object-contain"
+                          />
+                        </div>
+                        <p className="text-[11px] font-mono text-center text-[#70757A]">
+                          Page {idx + 1}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <button
