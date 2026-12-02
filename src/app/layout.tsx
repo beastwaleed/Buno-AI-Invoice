@@ -1,8 +1,15 @@
-import type { Metadata } from "next";
-import { Toaster } from "sonner";
+import type { Metadata, Viewport } from "next";
 import NextTopLoader from "nextjs-toploader";
 import { QueryProvider } from "@/providers/QueryProvider";
+import { MobileToaster } from "@/components/ui/MobileToaster";
 import "./globals.css";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   title: "Buno — Premium AI Invoice Generator SaaS",
@@ -29,6 +36,12 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/favicon.svg" />
       </head>
       <body className="min-h-screen bg-[#FAFAF8] text-[#202124] antialiased">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100000] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#0F172A] focus:text-white focus:text-xs focus:font-semibold focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
         <NextTopLoader
           color="#4468E8"
           initialPosition={0.12}
@@ -44,17 +57,7 @@ export default function RootLayout({
         <QueryProvider>
           {children}
         </QueryProvider>
-        <Toaster
-          position="bottom-right"
-          toastOptions={{
-            style: {
-              background: "#FFFFFF",
-              color: "#202124",
-              border: "1px solid #E8E8E5",
-              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.05)",
-            },
-          }}
-        />
+        <MobileToaster />
       </body>
     </html>
   );

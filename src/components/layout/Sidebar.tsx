@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -16,7 +16,6 @@ import {
   ChevronRight,
   Menu,
   X,
-  Sparkles,
   FileStack,
   Unlock,
   PenLine,
@@ -34,6 +33,9 @@ interface SidebarProps {
       logoUrl?: string;
     };
   } | null;
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
+  hideMobileTrigger?: boolean;
 }
 
 const navItems = [
@@ -52,11 +54,46 @@ const pdfNavItems = [
   { label: "Image to PDF", href: "/tools/image-to-pdf", icon: ImageIcon },
 ];
 
-export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
+export const Sidebar: React.FC<SidebarProps> = ({
+  user,
+  mobileOpen: controlledMobileOpen,
+  onMobileClose,
+  hideMobileTrigger = false,
+}) => {
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [internalMobileOpen, setInternalMobileOpen] = useState(false);
+
+  const isControlled = typeof controlledMobileOpen === "boolean";
+  const mobileOpen = isControlled ? controlledMobileOpen : internalMobileOpen;
+
+  const closeMobile = () => {
+    if (onMobileClose) onMobileClose();
+    if (!isControlled) setInternalMobileOpen(false);
+  };
+
+  // Close drawer automatically on route change
+  useEffect(() => {
+    closeMobile();
+  }, [pathname]);
+
+  // Escape key & body scroll lock when mobile drawer is open
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeMobile();
+    };
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen]);
 
   const handleLogout = async () => {
     try {
@@ -75,31 +112,39 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
 
   return (
     <>
-      {/* Mobile Menu Button */}
-      <div className="lg:hidden fixed top-3 left-4 z-50">
-        <button
-          onClick={() => setMobileOpen(!mobileOpen)}
-          aria-label="Toggle menu"
-          className="p-2 rounded-lg bg-white border border-[#E8E8E5] text-[#202124] shadow-sm hover:bg-[#F5F5F3]"
-        >
-          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
-      </div>
+      {/* Fallback Floating Mobile Menu Button when used standalone */}
+      {!hideMobileTrigger && !isControlled && (
+        <div className="lg:hidden fixed top-3 left-3 z-50">
+          <button
+            type="button"
+            onClick={() => setInternalMobileOpen(!mobileOpen)}
+            aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={mobileOpen}
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-white border border-[#E8E8E5] text-[#202124] shadow-sm hover:bg-[#F5F5F3]"
+          >
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+      )}
 
       {/* Mobile Drawer Overlay */}
       {mobileOpen && (
         <div
-          className="lg:hidden fixed inset-0 bg-black/30 backdrop-blur-xs z-40"
-          onClick={() => setMobileOpen(false)}
+          className="lg:hidden fixed inset-0 bg-black/40 backdrop-blur-xs z-40 transition-opacity"
+          onClick={closeMobile}
+          aria-hidden="true"
         />
       )}
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 h-screen bg-white border-r border-[#E8E8E5] z-40 flex flex-col justify-between transition-all duration-300 ease-in-out ${
-          collapsed ? "w-20" : "w-64"
+        role={mobileOpen ? "dialog" : undefined}
+        aria-modal={mobileOpen ? "true" : undefined}
+        aria-label="Workspace navigation"
+        className={`fixed lg:sticky top-0 left-0 h-[100dvh] lg:h-screen bg-white border-r border-[#E8E8E5] z-50 lg:z-40 flex flex-col justify-between transition-all duration-300 ease-in-out ${
+          collapsed ? "w-20" : "w-72 lg:w-64"
         } ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          mobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full lg:translate-x-0"
         }`}
       >
         <div className="flex-1 overflow-y-auto overflow-x-hidden">
@@ -108,12 +153,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
             <Link
               href="/dashboard"
               className="flex items-center gap-2.5 focus:outline-none"
-              onClick={() => setMobileOpen(false)}
+              onClick={closeMobile}
             >
               <BunoLogo size={34} showText={!collapsed} />
             </Link>
 
             <button
+              type="button"
               onClick={() => setCollapsed(!collapsed)}
               className="hidden lg:flex p-1.5 rounded-lg text-[#70757A] hover:bg-[#F5F5F3] hover:text-[#202124] transition-colors"
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -124,14 +170,23 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
                 <ChevronLeft className="w-4 h-4" />
               )}
             </button>
+
+            <button
+              type="button"
+              onClick={closeMobile}
+              className="lg:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-[#5F6368] hover:bg-[#F5F5F3] hover:text-[#202124]"
+              aria-label="Close navigation menu"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
 
           {/* Quick Create Invoice Action */}
           <div className="p-4">
             <Link
               href="/invoices/new"
-              onClick={() => setMobileOpen(false)}
-              className={`flex items-center justify-center gap-2 w-full py-2.5 px-3 bg-[#4468E8] hover:bg-[#3455D1] text-white rounded-xl text-sm font-medium shadow-xs transition-all ${
+              onClick={closeMobile}
+              className={`flex items-center justify-center gap-2 w-full min-h-[44px] py-2.5 px-3 bg-[#4468E8] hover:bg-[#3455D1] text-white rounded-xl text-sm font-medium shadow-xs transition-all ${
                 collapsed ? "px-0" : ""
               }`}
               title="Create New Invoice"
@@ -142,7 +197,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
           </div>
 
           {/* Navigation Links */}
-          <nav className="px-3 space-y-1">
+          <nav className="px-3 space-y-1" aria-label="Main menu">
             {navItems.map((item) => {
               const isActive =
                 item.href === "/dashboard"
@@ -154,10 +209,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
                 <Link
                   key={item.href}
                   href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  onClick={closeMobile}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`flex items-center gap-3 px-3.5 min-h-[44px] py-2.5 rounded-xl text-sm font-medium transition-colors ${
                     isActive
-                      ? "bg-[#EEF2FF] text-[#4468E8]"
+                      ? "bg-[#EEF2FF] text-[#4468E8] font-semibold"
                       : "text-[#5F6368] hover:bg-[#F5F5F3] hover:text-[#202124]"
                   } ${collapsed ? "justify-center px-0" : ""}`}
                   title={collapsed ? item.label : undefined}
@@ -174,20 +230,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
           </nav>
 
           {/* PDF Utilities Navigation Section */}
-          <div className="pt-3 px-3">
+          <div className="pt-4 px-3 pb-2">
             {!collapsed && (
-              <div className="flex items-center justify-between px-3.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#9AA0A6]">
+              <div className="flex items-center justify-between px-3.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#9AA0A6]">
                 <span>PDF Utilities</span>
                 <Link
                   href="/tools"
-                  onClick={() => setMobileOpen(false)}
-                  className="hover:text-[#4468E8] lowercase font-normal transition-colors"
+                  onClick={closeMobile}
+                  className="hover:text-[#4468E8] lowercase font-medium py-1 px-1.5 rounded transition-colors"
                 >
                   all tools
                 </Link>
               </div>
             )}
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               {pdfNavItems.map((item) => {
                 const isActive = pathname === item.href;
                 const Icon = item.icon;
@@ -196,8 +252,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
                   <Link
                     key={item.href}
                     href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-3 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors ${
+                    onClick={closeMobile}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`flex items-center gap-3 px-3.5 min-h-[42px] py-2 rounded-xl text-sm lg:text-xs font-medium transition-colors ${
                       isActive
                         ? "bg-[#EEF2FF] text-[#4468E8] font-semibold"
                         : "text-[#5F6368] hover:bg-[#F5F5F3] hover:text-[#202124]"
@@ -205,7 +262,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
                     title={collapsed ? item.label : undefined}
                   >
                     <Icon
-                      className={`w-3.5 h-3.5 shrink-0 ${
+                      className={`w-4 h-4 lg:w-3.5 lg:h-3.5 shrink-0 ${
                         isActive ? "text-[#4468E8]" : "text-[#70757A]"
                       }`}
                     />
@@ -218,7 +275,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
         </div>
 
         {/* User Profile & Account Footer */}
-        <div className="p-3 border-t border-[#F0F0EE]">
+        <div className="p-3 border-t border-[#F0F0EE] pb-safe">
           <div
             className={`flex items-center justify-between p-2 rounded-xl bg-[#FAFAF8] border border-[#E8E8E5] ${
               collapsed ? "flex-col gap-2 p-1.5" : ""
@@ -241,8 +298,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
             </div>
 
             <button
+              type="button"
               onClick={handleLogout}
-              className="p-1.5 text-[#70757A] hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors shrink-0"
+              className="min-w-[40px] min-h-[40px] flex items-center justify-center text-[#70757A] hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors shrink-0"
               aria-label="Log out"
               title="Log out"
             >

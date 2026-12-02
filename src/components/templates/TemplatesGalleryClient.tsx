@@ -103,44 +103,48 @@ export const TemplatesGalleryClient: React.FC<TemplatesGalleryClientProps> = ({
 
   return (
     <div className="space-y-8">
-      {/* Filter Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E8E8E5] pb-4">
-        <div className="flex items-center gap-1.5 bg-[#FAFAF8] p-1 rounded-xl border border-[#E8E8E5]">
+      {/* Filter Tabs: 2x2 grid on mobile so all tabs are 100% visible without clipping */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E8E8E5] pb-4">
+        <div className="grid grid-cols-2 sm:inline-flex items-center gap-1.5 bg-[#FAFAF8] p-1.5 sm:p-1 rounded-xl border border-[#E8E8E5] w-full sm:w-auto">
           <button
+            type="button"
             onClick={() => setFilter("all")}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            className={`px-3 min-h-[40px] py-1.5 rounded-lg text-xs font-medium transition-all text-center ${
               filter === "all"
-                ? "bg-white text-[#202124] shadow-2xs font-semibold"
+                ? "bg-white text-[#202124] shadow-2xs font-semibold border border-[#E8E8E5]/70 sm:border-0"
                 : "text-[#70757A] hover:text-[#202124]"
             }`}
           >
-            All Templates ({TEMPLATE_LIST.length})
+            All ({TEMPLATE_LIST.length})
           </button>
           <button
+            type="button"
             onClick={() => setFilter("minimal")}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            className={`px-3 min-h-[40px] py-1.5 rounded-lg text-xs font-medium transition-all text-center ${
               filter === "minimal"
-                ? "bg-white text-[#202124] shadow-2xs font-semibold"
+                ? "bg-white text-[#202124] shadow-2xs font-semibold border border-[#E8E8E5]/70 sm:border-0"
                 : "text-[#70757A] hover:text-[#202124]"
             }`}
           >
             Minimal & Clean
           </button>
           <button
+            type="button"
             onClick={() => setFilter("creative")}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            className={`px-3 min-h-[40px] py-1.5 rounded-lg text-xs font-medium transition-all text-center ${
               filter === "creative"
-                ? "bg-white text-[#202124] shadow-2xs font-semibold"
+                ? "bg-white text-[#202124] shadow-2xs font-semibold border border-[#E8E8E5]/70 sm:border-0"
                 : "text-[#70757A] hover:text-[#202124]"
             }`}
           >
             Studio & Creative
           </button>
           <button
+            type="button"
             onClick={() => setFilter("corporate")}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            className={`px-3 min-h-[40px] py-1.5 rounded-lg text-xs font-medium transition-all text-center ${
               filter === "corporate"
-                ? "bg-white text-[#202124] shadow-2xs font-semibold"
+                ? "bg-white text-[#202124] shadow-2xs font-semibold border border-[#E8E8E5]/70 sm:border-0"
                 : "text-[#70757A] hover:text-[#202124]"
             }`}
           >
@@ -150,7 +154,7 @@ export const TemplatesGalleryClient: React.FC<TemplatesGalleryClientProps> = ({
 
         <Link
           href="/invoices/new"
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#4468E8] hover:bg-[#3455D1] rounded-xl shadow-xs transition-all"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 text-xs font-semibold text-white bg-[#4468E8] hover:bg-[#3455D1] rounded-xl shadow-xs transition-all shrink-0"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>New Invoice</span>
@@ -238,14 +242,14 @@ export const TemplatesGalleryClient: React.FC<TemplatesGalleryClientProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedPreviewTemplate(tpl.slug)}
-                  className="px-3 py-2 text-xs font-medium text-[#70757A] hover:text-[#202124] hover:bg-[#F5F5F3] rounded-lg border border-[#E8E8E5] transition-colors flex items-center gap-1"
+                  className="min-h-[42px] px-3.5 py-2 text-xs font-medium text-[#70757A] hover:text-[#202124] hover:bg-[#F5F5F3] rounded-xl border border-[#E8E8E5] transition-colors flex items-center gap-1.5"
                 >
                   <Eye className="w-3.5 h-3.5" />
                   <span>Preview</span>
                 </button>
                 <Link
                   href={`/invoices/new?template=${tpl.slug}`}
-                  className="flex-1 text-center py-2 px-3 text-xs font-medium rounded-lg text-white bg-[#202124] hover:bg-black transition-colors"
+                  className="flex-1 min-h-[42px] flex items-center justify-center text-center py-2 px-3 text-xs font-semibold rounded-xl text-white bg-[#202124] hover:bg-black transition-colors"
                 >
                   Use This Template
                 </Link>
@@ -257,29 +261,36 @@ export const TemplatesGalleryClient: React.FC<TemplatesGalleryClientProps> = ({
 
       {/* Interactive Full-Screen Preview Modal */}
       {selectedPreviewTemplate && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 sm:p-6 animate-in fade-in">
-          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-[#E8E8E5] overflow-hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Template preview"
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-2.5 sm:p-6 animate-in fade-in"
+        >
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[92dvh] flex flex-col shadow-2xl border border-[#E8E8E5] overflow-hidden">
             {/* Modal Header */}
-            <div className="p-4 px-6 border-b border-[#E8E8E5] flex items-center justify-between bg-[#FAFAF8]">
-              <div>
-                <h3 className="font-serif font-bold text-base text-[#202124]">
+            <div className="p-3.5 sm:p-4 sm:px-6 border-b border-[#E8E8E5] flex items-center justify-between gap-2 bg-[#FAFAF8]">
+              <div className="min-w-0">
+                <h3 className="font-serif font-bold text-sm sm:text-base text-[#202124] truncate">
                   {TEMPLATE_LIST.find((t) => t.slug === selectedPreviewTemplate)?.name} Preview
                 </h3>
-                <p className="text-xs text-[#70757A]">
+                <p className="text-[11px] sm:text-xs text-[#70757A] hidden sm:block">
                   Rendered with realistic billing data and active CSS rules
                 </p>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 shrink-0">
                 <Link
                   href={`/invoices/new?template=${selectedPreviewTemplate}`}
-                  className="px-4 py-2 bg-[#4468E8] hover:bg-[#3455D1] text-white text-xs font-semibold rounded-lg shadow-xs transition-all"
+                  className="min-h-[40px] inline-flex items-center px-3.5 sm:px-4 py-2 bg-[#4468E8] hover:bg-[#3455D1] text-white text-xs font-semibold rounded-xl shadow-xs transition-all whitespace-nowrap"
                 >
-                  Use This Template
+                  Use Template
                 </Link>
                 <button
+                  type="button"
+                  aria-label="Close template preview"
                   onClick={() => setSelectedPreviewTemplate(null)}
-                  className="p-1.5 rounded-lg text-[#70757A] hover:text-[#202124] hover:bg-[#E8E8E5] transition-colors"
+                  className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-[#70757A] hover:text-[#202124] hover:bg-[#E8E8E5] transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -287,15 +298,17 @@ export const TemplatesGalleryClient: React.FC<TemplatesGalleryClientProps> = ({
             </div>
 
             {/* Modal Document Body */}
-            <div className="flex-1 overflow-auto p-3 sm:p-8 bg-[#F5F5F3] flex justify-start sm:justify-center">
-              <div className="w-[760px] shrink-0 shadow-invoice rounded-lg overflow-hidden border border-[#E8E8E5] bg-white">
-                <InvoiceRenderer
-                  invoice={activeInvoice}
-                  templateId={selectedPreviewTemplate}
-                  accentColor={
-                    TEMPLATE_LIST.find((t) => t.slug === selectedPreviewTemplate)?.accentColor
-                  }
-                />
+            <div className="flex-1 overflow-auto p-3 sm:p-8 bg-[#F5F5F3] flex justify-center">
+              <div className="w-full sm:w-[760px] shrink-0 shadow-invoice rounded-lg overflow-x-auto border border-[#E8E8E5] bg-white">
+                <div className="min-w-[680px] sm:min-w-0">
+                  <InvoiceRenderer
+                    invoice={activeInvoice}
+                    templateId={selectedPreviewTemplate}
+                    accentColor={
+                      TEMPLATE_LIST.find((t) => t.slug === selectedPreviewTemplate)?.accentColor
+                    }
+                  />
+                </div>
               </div>
             </div>
           </div>

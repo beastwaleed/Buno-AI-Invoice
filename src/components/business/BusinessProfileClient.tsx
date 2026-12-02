@@ -485,7 +485,7 @@ export const BusinessProfileClient: React.FC<BusinessProfileClientProps> = ({
           <button
             type="submit"
             disabled={isSaving}
-            className="inline-flex items-center gap-2 px-6 py-2.5 text-xs font-medium text-white bg-[#4468E8] hover:bg-[#3455D1] rounded-xl shadow-xs transition-all disabled:opacity-50"
+            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 text-xs font-semibold text-white bg-[#4468E8] hover:bg-[#3455D1] rounded-xl shadow-xs transition-all disabled:opacity-50"
           >
             <Save className="w-4 h-4" />
             <span>{isSaving ? "Saving..." : "Save Business Profile"}</span>

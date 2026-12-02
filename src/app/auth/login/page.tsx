@@ -40,7 +40,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAF8] flex flex-col justify-center items-center p-6">
+    <main id="main-content" className="min-h-screen bg-[#FAFAF8] flex flex-col justify-center items-center p-4 sm:p-6">
       <div className="w-full max-w-md space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-2">
@@ -56,44 +56,48 @@ export default function LoginPage() {
         </div>
 
         {/* Credentials Form */}
-        <div className="bg-white p-6 rounded-2xl border border-[#E8E8E5] shadow-subtle space-y-4">
+        <div className="bg-white p-5 sm:p-6 rounded-2xl border border-[#E8E8E5] shadow-subtle space-y-4">
           <form onSubmit={handleLogin} className="space-y-4 text-xs">
             <div>
-              <label className="block font-medium text-[#202124] mb-1">
+              <label htmlFor="login-email" className="block font-medium text-[#202124] mb-1">
                 Email Address
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-[#70757A] absolute left-3 top-2.5" />
+                <Mail className="w-4 h-4 text-[#70757A] absolute left-3 top-3" />
                 <input
+                  id="login-email"
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@company.com"
-                  className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#E8E8E5] focus:outline-none focus:ring-2 focus:ring-[#4468E8]/20"
+                  className="w-full min-h-[44px] pl-9 pr-3 py-2.5 rounded-xl border border-[#E8E8E5] focus:outline-none focus:ring-2 focus:ring-[#4468E8]/20"
                 />
               </div>
             </div>
 
             <div>
               <div className="flex justify-between items-center mb-1">
-                <label className="font-medium text-[#202124]">Password</label>
+                <label htmlFor="login-password" className="font-medium text-[#202124]">
+                  Password
+                </label>
                 <Link
                   href="/auth/forgot-password"
-                  className="text-[11px] text-[#4468E8] font-medium hover:underline"
+                  className="text-xs text-[#4468E8] font-medium hover:underline py-1"
                 >
                   Forgot password?
                 </Link>
               </div>
               <div className="relative">
-                <Lock className="w-4 h-4 text-[#70757A] absolute left-3 top-2.5" />
+                <Lock className="w-4 h-4 text-[#70757A] absolute left-3 top-3" />
                 <input
+                  id="login-password"
                   type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#E8E8E5] focus:outline-none focus:ring-2 focus:ring-[#4468E8]/20"
+                  className="w-full min-h-[44px] pl-9 pr-3 py-2.5 rounded-xl border border-[#E8E8E5] focus:outline-none focus:ring-2 focus:ring-[#4468E8]/20"
                 />
               </div>
             </div>
@@ -101,24 +105,30 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-2.5 px-4 bg-[#202124] hover:bg-black text-white text-xs font-medium rounded-xl shadow-xs transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full min-h-[44px] py-2.5 px-4 bg-[#202124] hover:bg-black text-white text-sm sm:text-xs font-semibold rounded-xl shadow-xs transition-all disabled:opacity-50 flex items-center justify-center gap-2"
             >
               <span>{isLoading ? "Signing in..." : "Sign In"}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
-          <div className="pt-2 text-center text-xs text-[#70757A] border-t border-[#F0F0EE]">
+          <div className="pt-3 text-center text-xs text-[#70757A] border-t border-[#F0F0EE]">
             Don&apos;t have an account?{" "}
             <Link
               href="/auth/register"
-              className="text-[#4468E8] font-semibold hover:underline"
+              className="text-[#4468E8] font-semibold hover:underline inline-block py-1"
             >
               Create an account
             </Link>
           </div>
         </div>
+
+        <div className="text-center">
+          <Link href="/" className="text-xs text-[#70757A] hover:text-[#202124] py-2 inline-block">
+            ← Back to Home &amp; Free PDF Tools
+          </Link>
+        </div>
       </div>
-    </div>
+    </main>
   );
 }

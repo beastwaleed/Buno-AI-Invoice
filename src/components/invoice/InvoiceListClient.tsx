@@ -440,7 +440,8 @@ export const InvoiceListClient: React.FC<InvoiceListClientProps> = ({
                       <Link
                         href={`/invoices/${inv.id}/edit`}
                         title="Edit Invoice"
-                        className="p-2 text-[#70757A] hover:text-[#202124] hover:bg-[#F5F5F3] rounded-lg transition-colors"
+                        aria-label={`Edit invoice ${inv.invoiceNumber}`}
+                        className="min-w-[40px] min-h-[40px] flex items-center justify-center text-[#70757A] hover:text-[#202124] hover:bg-[#F5F5F3] rounded-xl transition-colors"
                       >
                         <FileEdit className="w-4 h-4" />
                       </Link>
@@ -449,7 +450,8 @@ export const InvoiceListClient: React.FC<InvoiceListClientProps> = ({
                         type="button"
                         onClick={() => handleDuplicate(inv.id)}
                         title="Duplicate Invoice"
-                        className="p-2 text-[#70757A] hover:text-[#202124] hover:bg-[#F5F5F3] rounded-lg transition-colors"
+                        aria-label={`Duplicate invoice ${inv.invoiceNumber}`}
+                        className="min-w-[40px] min-h-[40px] flex items-center justify-center text-[#70757A] hover:text-[#202124] hover:bg-[#F5F5F3] rounded-xl transition-colors"
                       >
                         <Copy className="w-4 h-4" />
                       </button>
@@ -458,7 +460,8 @@ export const InvoiceListClient: React.FC<InvoiceListClientProps> = ({
                         type="button"
                         onClick={() => handleDelete(inv.id)}
                         title="Delete Invoice"
-                        className="p-2 text-[#70757A] hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        aria-label={`Delete invoice ${inv.invoiceNumber}`}
+                        className="min-w-[40px] min-h-[40px] flex items-center justify-center text-[#70757A] hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -617,8 +620,13 @@ export const InvoiceListClient: React.FC<InvoiceListClientProps> = ({
 
       {/* Record Payment Modal */}
       {paymentModalOpen && selectedInvoiceForPayment && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-elevated border border-[#E8E8E5] space-y-4 animate-in fade-in zoom-in-95">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Record Payment for ${selectedInvoiceForPayment.invoiceNumber}`}
+          className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50"
+        >
+          <div className="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-elevated border border-[#E8E8E5] space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                 <CreditCard className="w-5 h-5" />
@@ -722,8 +730,13 @@ export const InvoiceListClient: React.FC<InvoiceListClientProps> = ({
 
       {/* AI Payment Reminder Modal */}
       {aiReminderModalOpen && selectedInvoiceForReminder && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-elevated border border-[#E8E8E5] space-y-4 animate-in fade-in zoom-in-95">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="AI Payment Reminder Generator"
+          className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50"
+        >
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-elevated border border-[#E8E8E5] space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#EEF2FF] text-[#4468E8] flex items-center justify-center">
                 <Sparkles className="w-5 h-5" />
@@ -740,7 +753,7 @@ export const InvoiceListClient: React.FC<InvoiceListClientProps> = ({
             </div>
 
             {/* Tone Selector */}
-            <div className="flex gap-2">
+            <div className="grid grid-cols-2 sm:flex gap-2">
               {(["polite", "whatsapp", "friendly", "firm"] as const).map((t) => (
                 <button
                   key={t}
@@ -749,7 +762,7 @@ export const InvoiceListClient: React.FC<InvoiceListClientProps> = ({
                     setReminderTone(t);
                     handleGenerateAiReminder(t);
                   }}
-                  className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-medium capitalize border transition-all ${
+                  className={`flex-1 min-h-[38px] py-1.5 px-2 rounded-lg text-xs font-medium capitalize border transition-all ${
                     reminderTone === t
                       ? "bg-[#4468E8] text-white border-[#4468E8]"
                       : "bg-[#FAFAF8] text-[#70757A] border-[#E8E8E5] hover:bg-slate-100"

@@ -344,8 +344,9 @@ export const LandingPageClient: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F3F5] rounded-lg transition-colors focus:outline-none"
-              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F3F5] rounded-xl transition-colors focus:outline-none"
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -407,14 +408,14 @@ export const LandingPageClient: React.FC = () => {
               <Link
                 href="/auth/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full py-2 text-center text-xs font-medium text-[#475569] bg-white border border-[#E2E8F0] rounded-lg hover:bg-[#F8FAFC]"
+                className="w-full min-h-[44px] flex items-center justify-center text-xs font-medium text-[#475569] bg-white border border-[#E2E8F0] rounded-xl hover:bg-[#F8FAFC]"
               >
                 Sign In
               </Link>
               <Link
                 href="/auth/register"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full py-2 text-center text-xs font-semibold text-white bg-[#0F172A] rounded-lg hover:bg-black shadow-2xs"
+                className="w-full min-h-[44px] flex items-center justify-center text-xs font-semibold text-white bg-[#0F172A] rounded-xl hover:bg-black shadow-2xs"
               >
                 Register
               </Link>
@@ -424,7 +425,7 @@ export const LandingPageClient: React.FC = () => {
       </header>
 
       {/* 2. Hero Section */}
-      <section className="pt-12 sm:pt-16 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center space-y-6 sm:space-y-8">
+      <section id="main-content" className="pt-12 sm:pt-16 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto text-center space-y-6 sm:space-y-8 overflow-x-hidden">
         {/* Subtle Status Pill */}
         <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1 rounded-full bg-white border border-[#E2E8F0] shadow-2xs text-[11px] sm:text-xs font-mono text-[#334155] max-w-full">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />

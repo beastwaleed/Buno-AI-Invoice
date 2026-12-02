@@ -118,7 +118,7 @@ export const SettingsPreferencesClient: React.FC<SettingsPreferencesClientProps>
         <button
           type="submit"
           disabled={isSaving}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#4468E8] hover:bg-[#3455D1] text-white shadow-xs transition-colors disabled:opacity-50"
+          className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-[#4468E8] hover:bg-[#3455D1] text-white shadow-xs transition-colors disabled:opacity-50"
         >
           {isSaving ? (
             <span>Saving...</span>

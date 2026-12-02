@@ -163,9 +163,9 @@ export const CustomerManagementClient: React.FC<CustomerManagementClientProps> =
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#4468E8] hover:bg-[#3455D1] text-white rounded-lg text-xs font-medium shadow-xs transition-all"
+          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 bg-[#4468E8] hover:bg-[#3455D1] text-white rounded-xl text-xs font-semibold shadow-xs transition-all"
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus className="w-4 h-4" />
           <span>Add Customer</span>
         </button>
       </div>
@@ -206,20 +206,24 @@ export const CustomerManagementClient: React.FC<CustomerManagementClientProps> =
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
+                      type="button"
                       onClick={() => openEditModal(c)}
-                      className="p-1 text-[#70757A] hover:text-[#202124] hover:bg-[#F5F5F3] rounded"
+                      aria-label={`Edit ${c.name}`}
+                      className="min-w-[40px] min-h-[40px] flex items-center justify-center text-[#70757A] hover:text-[#202124] hover:bg-[#F5F5F3] rounded-xl transition-colors"
                       title="Edit"
                     >
-                      <Edit2 className="w-3.5 h-3.5" />
+                      <Edit2 className="w-4 h-4" />
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleDelete(c.id)}
-                      className="p-1 text-[#70757A] hover:text-red-600 hover:bg-red-50 rounded"
+                      aria-label={`Delete ${c.name}`}
+                      className="min-w-[40px] min-h-[40px] flex items-center justify-center text-[#70757A] hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
                       title="Delete"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
@@ -269,8 +273,13 @@ export const CustomerManagementClient: React.FC<CustomerManagementClientProps> =
 
       {/* Customer Modal (Add / Edit) */}
       {modalOpen && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-elevated border border-[#E8E8E5] space-y-4 animate-in fade-in zoom-in-95">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingCustomer ? "Edit Customer Details" : "Add New Customer"}
+          className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50"
+        >
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-elevated border border-[#E8E8E5] space-y-4 animate-in fade-in zoom-in-95">
             <h3 className="font-serif font-bold text-base text-[#202124]">
               {editingCustomer ? "Edit Customer Details" : "Add New Customer"}
             </h3>
