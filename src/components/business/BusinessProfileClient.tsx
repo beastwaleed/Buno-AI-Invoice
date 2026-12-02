@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ImageCropModal } from "@/components/common/ImageCropModal";
+import { MobileFriendlySelect } from "@/components/common/MobileFriendlySelect";
 import { CURRENCIES } from "@/lib/currencies";
 
 interface BusinessProfileClientProps {
@@ -413,19 +414,19 @@ export const BusinessProfileClient: React.FC<BusinessProfileClientProps> = ({
               <label className="block font-medium text-[#202124] mb-1">
                 Default Currency
               </label>
-              <select
+              <MobileFriendlySelect
+                title="Default Business Currency"
+                ariaLabel="Default currency"
+                searchPlaceholder="Search currency (e.g. USD, PKR, EUR)..."
                 value={profile.defaultCurrency}
-                onChange={(e) =>
-                  setProfile({ ...profile, defaultCurrency: e.target.value })
-                }
-                className="w-full px-3 py-2 rounded-lg border border-[#E8E8E5] bg-white font-medium"
-              >
-                {CURRENCIES.map((curr) => (
-                  <option key={curr.code} value={curr.code}>
-                    {curr.code} ({curr.symbol}) — {curr.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(c) => setProfile({ ...profile, defaultCurrency: c })}
+                options={CURRENCIES.map((curr) => ({
+                  value: curr.code,
+                  label: `${curr.code} (${curr.symbol}) — ${curr.name}`,
+                  badge: curr.symbol,
+                  keywords: `${curr.code} ${curr.name} ${curr.symbol}`,
+                }))}
+              />
             </div>
 
             <div>

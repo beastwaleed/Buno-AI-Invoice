@@ -109,7 +109,7 @@ export async function removeLogoBackground(
   const {
     tolerance = 22,
     targetColor = null,
-    method = "flood",
+    method = "chroma",
     feather = true,
   } = options;
 

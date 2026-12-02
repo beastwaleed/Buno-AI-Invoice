@@ -51,7 +51,7 @@ export const LogoBackgroundModal: React.FC<LogoBackgroundModalProps> = ({
   onApplyTransparentLogo,
   onRestoreOriginal,
   initialTolerance = 22,
-  initialMethod = "flood",
+  initialMethod = "chroma",
 }) => {
   const [tolerance, setTolerance] = useState<number>(initialTolerance);
   const [method, setMethod] = useState<"flood" | "chroma">(initialMethod);
@@ -284,9 +284,9 @@ export const LogoBackgroundModal: React.FC<LogoBackgroundModalProps> = ({
                 type="button"
                 onClick={() => {
                   setTolerance(22);
-                  setMethod("flood");
+                  setMethod("chroma");
                   setFeather(true);
-                  processImage(22, "flood", true);
+                  processImage(22, "chroma", true);
                 }}
                 className="text-[11px] text-neutral-400 hover:text-white flex items-center gap-1"
               >
@@ -322,17 +322,6 @@ export const LogoBackgroundModal: React.FC<LogoBackgroundModalProps> = ({
                 <div className="grid grid-cols-2 gap-1.5 bg-black/40 p-1 rounded-lg border border-white/5">
                   <button
                     type="button"
-                    onClick={() => handleMethodChange("flood")}
-                    className={`py-1.5 px-2 rounded-md text-xs font-medium transition-colors ${
-                      method === "flood"
-                        ? "bg-blue-600 text-white"
-                        : "text-neutral-400 hover:text-white"
-                    }`}
-                  >
-                    Edges (Flood)
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => handleMethodChange("chroma")}
                     className={`py-1.5 px-2 rounded-md text-xs font-medium transition-colors ${
                       method === "chroma"
@@ -342,9 +331,20 @@ export const LogoBackgroundModal: React.FC<LogoBackgroundModalProps> = ({
                   >
                     All Matches
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => handleMethodChange("flood")}
+                    className={`py-1.5 px-2 rounded-md text-xs font-medium transition-colors ${
+                      method === "flood"
+                        ? "bg-blue-600 text-white"
+                        : "text-neutral-400 hover:text-white"
+                    }`}
+                  >
+                    Edges (Flood)
+                  </button>
                 </div>
                 <p className="text-[10px] text-neutral-400 mt-1">
-                  Edges mode protects white graphics inside letters.
+                  All Matches removes matching background everywhere (including inside letters).
                 </p>
               </div>
 

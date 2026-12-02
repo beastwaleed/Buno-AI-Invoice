@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { MobileFriendlySelect } from "@/components/common/MobileFriendlySelect";
 
 interface InvoiceListClientProps {
   initialInvoices: any[];
@@ -270,31 +271,42 @@ export const InvoiceListClient: React.FC<InvoiceListClientProps> = ({
 
           <div className="flex items-center gap-2">
             {/* Status Filter */}
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="flex-1 sm:flex-none px-3 py-2 text-xs rounded-lg border border-[#E8E8E5] bg-white text-[#202124] focus:outline-none focus:ring-2 focus:ring-[#4468E8]/20"
-            >
-              <option value="all">All Statuses</option>
-              <option value="draft">Draft</option>
-              <option value="sent">Sent</option>
-              <option value="partially_paid">Partially Paid</option>
-              <option value="paid">Paid</option>
-              <option value="overdue">Overdue</option>
-              <option value="cancelled">Cancelled</option>
-            </select>
+            <div className="flex-1 sm:w-40 min-w-0">
+              <MobileFriendlySelect
+                compact
+                title="Filter by Status"
+                ariaLabel="Filter invoices by status"
+                value={statusFilter}
+                onChange={(val) => setStatusFilter(val)}
+                options={[
+                  { value: "all", label: "All Statuses" },
+                  { value: "draft", label: "Draft" },
+                  { value: "sent", label: "Sent" },
+                  { value: "partially_paid", label: "Partially Paid" },
+                  { value: "paid", label: "Paid" },
+                  { value: "overdue", label: "Overdue" },
+                  { value: "cancelled", label: "Cancelled" },
+                ]}
+              />
+            </div>
 
             {/* Sort By */}
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="flex-1 sm:flex-none px-3 py-2 text-xs rounded-lg border border-[#E8E8E5] bg-white text-[#202124] focus:outline-none focus:ring-2 focus:ring-[#4468E8]/20"
-            >
-              <option value="date-desc">Newest First</option>
-              <option value="date-asc">Oldest First</option>
-              <option value="amount-desc">Highest Total</option>
-              <option value="amount-asc">Lowest Total</option>
-            </select>
+            <div className="flex-1 sm:w-40 min-w-0">
+              <MobileFriendlySelect
+                compact
+                align="right"
+                title="Sort Invoices"
+                ariaLabel="Sort invoices"
+                value={sortBy}
+                onChange={(val) => setSortBy(val)}
+                options={[
+                  { value: "date-desc", label: "Newest First" },
+                  { value: "date-asc", label: "Oldest First" },
+                  { value: "amount-desc", label: "Highest Total" },
+                  { value: "amount-asc", label: "Lowest Total" },
+                ]}
+              />
+            </div>
           </div>
         </div>
 
@@ -666,18 +678,20 @@ export const InvoiceListClient: React.FC<InvoiceListClientProps> = ({
                 <label className="block text-xs font-medium text-[#202124] mb-1">
                   Payment Method
                 </label>
-                <select
+                <MobileFriendlySelect
+                  title="Payment Method"
+                  ariaLabel="Select payment method"
                   value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-[#E8E8E5] bg-white"
-                >
-                  <option value="Bank Transfer">Bank Wire / ACH</option>
-                  <option value="Credit Card">Credit Card</option>
-                  <option value="PayPal">PayPal</option>
-                  <option value="Cash">Cash</option>
-                  <option value="Check">Check</option>
-                  <option value="Other">Other</option>
-                </select>
+                  onChange={(val) => setPaymentMethod(val)}
+                  options={[
+                    { value: "Bank Transfer", label: "Bank Wire / ACH" },
+                    { value: "Credit Card", label: "Credit Card" },
+                    { value: "PayPal", label: "PayPal" },
+                    { value: "Cash", label: "Cash" },
+                    { value: "Check", label: "Check" },
+                    { value: "Other", label: "Other" },
+                  ]}
+                />
               </div>
 
               <div>

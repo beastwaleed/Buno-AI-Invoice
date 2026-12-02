@@ -42,6 +42,7 @@ import { removeLogoBackground } from "@/lib/removeBackground";
 import { CURRENCIES } from "@/lib/currencies";
 import { VoiceAssistantButton } from "@/components/invoice/VoiceAssistantButton";
 import { ColorPaletteCircle } from "@/components/invoice/ColorPaletteCircle";
+import { MobileFriendlySelect } from "@/components/common/MobileFriendlySelect";
 
 export type CategoryKey = "logo" | "header" | "body" | "table" | "total";
 
@@ -975,7 +976,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
       try {
         const result = await removeLogoBackground(targetUrl, {
           tolerance: 22,
-          method: "flood",
+          method: "chroma",
           feather: true,
         });
 
@@ -1705,20 +1706,19 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
                 <label className="block text-xs font-medium text-[#202124] mb-1">
                   Currency
                 </label>
-                <select
+                <MobileFriendlySelect
+                  title="Select Currency"
+                  ariaLabel="Select invoice currency"
+                  searchPlaceholder="Search currency (e.g. USD, PKR, EUR)..."
                   value={invoice.currency}
-                  onChange={(e) => {
-                    const c = e.target.value;
-                    setInvoice({ ...invoice, currency: c });
-                  }}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-[#E8E8E5] focus:outline-none focus:ring-2 focus:ring-[#4468E8]/20 bg-white font-medium"
-                >
-                  {CURRENCIES.map((curr) => (
-                    <option key={curr.code} value={curr.code}>
-                      {curr.code} ({curr.symbol}) — {curr.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(c) => setInvoice({ ...invoice, currency: c })}
+                  options={CURRENCIES.map((curr) => ({
+                    value: curr.code,
+                    label: `${curr.code} (${curr.symbol}) — ${curr.name}`,
+                    badge: curr.symbol,
+                    keywords: `${curr.code} ${curr.name} ${curr.symbol}`,
+                  }))}
+                />
               </div>
 
               <div>
@@ -1753,20 +1753,20 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
                 <label className="block text-xs font-medium text-[#202124] mb-1">
                   Status
                 </label>
-                <select
+                <MobileFriendlySelect
+                  title="Invoice Status"
+                  ariaLabel="Select invoice status"
                   value={invoice.status}
-                  onChange={(e) =>
-                    setInvoice({ ...invoice, status: e.target.value as any })
-                  }
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-[#E8E8E5] focus:outline-none focus:ring-2 focus:ring-[#4468E8]/20 bg-white capitalize"
-                >
-                  <option value="draft">Draft</option>
-                  <option value="sent">Sent</option>
-                  <option value="paid">Paid</option>
-                  <option value="partially_paid">Partially Paid</option>
-                  <option value="overdue">Overdue</option>
-                  <option value="cancelled">Cancelled</option>
-                </select>
+                  onChange={(val) => setInvoice({ ...invoice, status: val as any })}
+                  options={[
+                    { value: "draft", label: "Draft" },
+                    { value: "sent", label: "Sent" },
+                    { value: "paid", label: "Paid" },
+                    { value: "partially_paid", label: "Partially Paid" },
+                    { value: "overdue", label: "Overdue" },
+                    { value: "cancelled", label: "Cancelled" },
+                  ]}
+                />
               </div>
 
               <div>
@@ -1808,25 +1808,31 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
               </label>
               <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center w-full">
                 <div className="flex-1 min-w-0 w-full">
-                  <select
+                  <MobileFriendlySelect
+                    title="Select Customer"
+                    ariaLabel="Select customer"
+                    placeholder="-- Choose existing customer --"
+                    searchPlaceholder="Search customer name, company, or email..."
+                    searchable
                     value={invoice.customerId || ""}
-                    onChange={(e) => {
-                      const cust = customers.find((c) => c.id === e.target.value);
+                    onChange={(val) => {
+                      const cust = customers.find((c) => c.id === val);
                       setInvoice({
                         ...invoice,
-                        customerId: e.target.value,
+                        customerId: val,
                         customer: cust || null,
                       });
                     }}
-                    className="w-full min-w-0 px-3 py-2 text-xs rounded-lg border border-[#E8E8E5] focus:outline-none focus:ring-2 focus:ring-[#4468E8]/20 bg-white truncate"
-                  >
-                    <option value="">-- Choose existing customer --</option>
-                    {customers.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} {c.companyName ? `(${c.companyName})` : ""}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: "", label: "-- Choose existing customer --" },
+                      ...customers.map((c) => ({
+                        value: c.id || "",
+                        label: `${c.name}${c.companyName ? ` (${c.companyName})` : ""}`,
+                        description: c.email || c.address || undefined,
+                        keywords: `${c.name} ${c.companyName || ""} ${c.email || ""}`,
+                      })),
+                    ]}
+                  />
                 </div>
                 <button
                   type="button"
@@ -2048,24 +2054,31 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
                     }}
                     className="w-full px-3 py-2 text-xs rounded-lg border border-[#E8E8E5] font-mono"
                   />
-                  <select
-                    value={invoice.discountType}
-                    onChange={(e) => {
-                      const dt = e.target.value as "percentage" | "fixed";
-                      setInvoice({ ...invoice, discountType: dt });
-                      recalculate(
-                        invoice.items,
-                        invoice.discount,
-                        dt,
-                        invoice.taxRate,
-                        invoice.amountPaid
-                      );
-                    }}
-                    className="px-2 py-2 text-xs rounded-lg border border-[#E8E8E5] bg-white"
-                  >
-                    <option value="percentage">%</option>
-                    <option value="fixed">{invoice.currency}</option>
-                  </select>
+                  <div className="inline-flex rounded-lg border border-[#E8E8E5] bg-[#FAFAF8] p-0.5 shrink-0">
+                    {(["percentage", "fixed"] as const).map((dt) => (
+                      <button
+                        key={dt}
+                        type="button"
+                        onClick={() => {
+                          setInvoice({ ...invoice, discountType: dt });
+                          recalculate(
+                            invoice.items,
+                            invoice.discount,
+                            dt,
+                            invoice.taxRate,
+                            invoice.amountPaid
+                          );
+                        }}
+                        className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                          invoice.discountType === dt
+                            ? "bg-white text-[#4468E8] shadow-2xs"
+                            : "text-[#70757A] hover:text-[#202124]"
+                        }`}
+                      >
+                        {dt === "percentage" ? "%" : invoice.currency}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -2133,19 +2146,21 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
               <label className="block text-xs font-medium text-[#202124] mb-1.5">
                 Invoice Template Design
               </label>
-              <select
+              <MobileFriendlySelect
+                title="Choose Invoice Template"
+                ariaLabel="Choose invoice template design"
+                searchPlaceholder="Search templates..."
                 value={invoice.templateId}
-                onChange={(e) =>
-                  setInvoice({ ...invoice, templateId: e.target.value as TemplateId })
+                onChange={(val) =>
+                  setInvoice({ ...invoice, templateId: val as TemplateId })
                 }
-                className="w-full px-3 py-2 text-xs font-medium rounded-lg border border-[#E8E8E5] bg-white text-[#202124] focus:outline-none focus:ring-2 focus:ring-[#4468E8]/20"
-              >
-                {TEMPLATE_LIST.map((tpl) => (
-                  <option key={tpl.slug} value={tpl.slug}>
-                    {tpl.name} — {tpl.description}
-                  </option>
-                ))}
-              </select>
+                options={TEMPLATE_LIST.map((tpl) => ({
+                  value: tpl.slug,
+                  label: tpl.name,
+                  description: tpl.description,
+                  badge: tpl.fontStyle?.toUpperCase(),
+                }))}
+              />
             </div>
 
             {/* Template-specific Logo Transparency Quick Toggle */}
@@ -2289,19 +2304,24 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
               <div className="flex items-center gap-2 min-w-0 flex-1 basis-[220px]">
                 <Palette className="w-4 h-4 text-[#4468E8] shrink-0" />
                 <span className="text-xs font-medium text-[#202124] shrink-0">Template:</span>
-                <select
-                  value={invoice.templateId}
-                  onChange={(e) =>
-                    setInvoice({ ...invoice, templateId: e.target.value as TemplateId })
-                  }
-                  className="flex-1 min-w-0 w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#E8E8E5] bg-white text-[#202124] focus:outline-none focus:ring-1 focus:ring-[#4468E8]"
-                >
-                  {TEMPLATE_LIST.map((tpl) => (
-                    <option key={tpl.slug} value={tpl.slug}>
-                      {tpl.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex-1 min-w-0">
+                  <MobileFriendlySelect
+                    compact
+                    title="Choose Invoice Template"
+                    ariaLabel="Select preview template"
+                    searchPlaceholder="Search templates..."
+                    value={invoice.templateId}
+                    onChange={(val) =>
+                      setInvoice({ ...invoice, templateId: val as TemplateId })
+                    }
+                    options={TEMPLATE_LIST.map((tpl) => ({
+                      value: tpl.slug,
+                      label: tpl.name,
+                      description: tpl.description,
+                      badge: tpl.fontStyle?.toUpperCase(),
+                    }))}
+                  />
+                </div>
               </div>
 
               {/* Logo Transparency & Background Color Controls */}
@@ -3322,19 +3342,21 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
               <label className="block text-xs font-semibold text-[#0F172A]">
                 Invoice Template Design
               </label>
-              <select
+              <MobileFriendlySelect
+                title="Choose Invoice Template"
+                ariaLabel="Choose invoice template design"
+                searchPlaceholder="Search templates..."
                 value={invoice.templateId}
-                onChange={(e) =>
-                  setInvoice({ ...invoice, templateId: e.target.value as TemplateId })
+                onChange={(val) =>
+                  setInvoice({ ...invoice, templateId: val as TemplateId })
                 }
-                className="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-blue-500"
-              >
-                {TEMPLATE_LIST.map((tpl) => (
-                  <option key={tpl.slug} value={tpl.slug}>
-                    {tpl.name} — {tpl.description}
-                  </option>
-                ))}
-              </select>
+                options={TEMPLATE_LIST.map((tpl) => ({
+                  value: tpl.slug,
+                  label: tpl.name,
+                  description: tpl.description,
+                  badge: tpl.fontStyle?.toUpperCase(),
+                }))}
+              />
             </div>
 
             {/* 4 Categories */}

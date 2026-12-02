@@ -5,6 +5,7 @@ import { CURRENCIES, getCurrencyDetails } from "@/lib/currencies";
 import { Globe, Save, CheckCircle2, Calendar, Palette } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { MobileFriendlySelect } from "@/components/common/MobileFriendlySelect";
 
 interface SettingsPreferencesClientProps {
   initialSettings: {
@@ -79,17 +80,19 @@ export const SettingsPreferencesClient: React.FC<SettingsPreferencesClientProps>
           <label className="block font-semibold text-[#202124] mb-1.5">
             Default Billing Currency
           </label>
-          <select
+          <MobileFriendlySelect
+            title="Default Billing Currency"
+            ariaLabel="Default billing currency"
+            searchPlaceholder="Search currency (e.g. USD, PKR, EUR)..."
             value={currency}
-            onChange={(e) => setCurrency(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-xl border border-[#E8E8E5] bg-white text-[#202124] focus:outline-none focus:ring-2 focus:ring-[#4468E8]/20 font-medium"
-          >
-            {CURRENCIES.map((curr) => (
-              <option key={curr.code} value={curr.code}>
-                {curr.code} ({curr.symbol}) — {curr.name}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setCurrency(val)}
+            options={CURRENCIES.map((curr) => ({
+              value: curr.code,
+              label: `${curr.code} (${curr.symbol}) — ${curr.name}`,
+              badge: curr.symbol,
+              keywords: `${curr.code} ${curr.name} ${curr.symbol}`,
+            }))}
+          />
           <p className="text-[11px] text-[#70757A] mt-1.5">
             Synchronizes across your Financial Dashboard, Business Profile, and AI invoicing generator.
           </p>
@@ -99,15 +102,17 @@ export const SettingsPreferencesClient: React.FC<SettingsPreferencesClientProps>
           <label className="block font-semibold text-[#202124] mb-1.5">
             Date Formatting
           </label>
-          <select
+          <MobileFriendlySelect
+            title="Date Format"
+            ariaLabel="Date formatting"
             value={dateFormat}
-            onChange={(e) => setDateFormat(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-xl border border-[#E8E8E5] bg-white text-[#202124] focus:outline-none focus:ring-2 focus:ring-[#4468E8]/20 font-medium"
-          >
-            <option value="YYYY-MM-DD">YYYY-MM-DD (ISO standard)</option>
-            <option value="DD/MM/YYYY">DD/MM/YYYY (UK / International)</option>
-            <option value="MM/DD/YYYY">MM/DD/YYYY (US standard)</option>
-          </select>
+            onChange={(val) => setDateFormat(val)}
+            options={[
+              { value: "YYYY-MM-DD", label: "YYYY-MM-DD (ISO standard)" },
+              { value: "DD/MM/YYYY", label: "DD/MM/YYYY (UK / International)" },
+              { value: "MM/DD/YYYY", label: "MM/DD/YYYY (US standard)" },
+            ]}
+          />
           <p className="text-[11px] text-[#70757A] mt-1.5">
             Controls how invoice dates and due dates are formatted on PDF exports.
           </p>
