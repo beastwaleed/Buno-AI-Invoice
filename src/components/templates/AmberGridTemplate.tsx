@@ -32,8 +32,8 @@ export const AmberGridTemplate: React.FC<TemplateProps> = ({ invoice }) => {
     <div className="w-full bg-white text-neutral-900 p-8 md:p-12 font-sans min-h-[900px] flex flex-col justify-between">
       <div>
         {/* Top Header */}
-        <div data-invoice-cat="header" className="flex justify-between items-start pb-8 gap-6">
-          <div className="flex-1 min-w-0">
+        <div data-invoice-cat="header" className="pb-6">
+          <div className="max-w-lg">
             {business.logoUrl ? (
               <div
                 data-invoice-cat="logo"
@@ -76,17 +76,6 @@ export const AmberGridTemplate: React.FC<TemplateProps> = ({ invoice }) => {
               </div>
             </div>
           </div>
-
-          <div className="text-right text-xs space-y-1 text-neutral-800 max-w-[220px]">
-            <span className="font-semibold block text-neutral-900">Payment Method:</span>
-            {business.bankDetails ? (
-              <p data-invoice-text="bank-details" className="whitespace-pre-line font-mono text-[11px] text-neutral-700">
-                {business.bankDetails}
-              </p>
-            ) : (
-              <p className="font-mono text-[11px]">Bank Wire / Direct Transfer</p>
-            )}
-          </div>
         </div>
 
         {/* Boxed Grid Table with Yellow Header */}
@@ -109,10 +98,10 @@ export const AmberGridTemplate: React.FC<TemplateProps> = ({ invoice }) => {
                   <td data-invoice-text="table-qty" className="py-3 px-3 border-r border-neutral-900 text-center font-mono">
                     {item.quantity}
                   </td>
-                  <td data-invoice-text="table-price" className="py-3 px-3 border-r border-neutral-900 text-right font-mono">
+                  <td data-invoice-text="table-price" className="py-3 px-3 border-r border-neutral-900 text-right font-mono whitespace-nowrap">
                     {formatCurrency(item.unitPrice, currency)}
                   </td>
-                  <td data-invoice-text="table-amount" className="py-3 px-3 text-right font-mono font-bold text-neutral-900">
+                  <td data-invoice-text="table-amount" className="py-3 px-3 text-right font-mono font-bold text-neutral-900 whitespace-nowrap">
                     {formatCurrency(item.lineTotal, currency)}
                   </td>
                 </tr>
@@ -129,55 +118,74 @@ export const AmberGridTemplate: React.FC<TemplateProps> = ({ invoice }) => {
           </table>
         </div>
 
-        {/* Boxed Financial & Advance Paid Summary */}
-        <div data-invoice-cat="total" className="flex flex-col items-end gap-2 my-4">
-          {(discount > 0 || taxRate > 0 || amountPaid > 0) && (
-            <div className="w-72 space-y-1 text-xs px-1">
-              <div data-invoice-text="subtotal" className="flex justify-between text-neutral-700">
-                <span>Subtotal:</span>
-                <span className="font-mono">{formatCurrency(subtotal, currency)}</span>
-              </div>
-              {discount > 0 && (
-                <div data-invoice-text="discount" className="flex justify-between text-emerald-700 font-medium">
-                  <span>Discount:</span>
-                  <span className="font-mono">
-                    -{formatCurrency(
-                      discountType === "percentage" ? (subtotal * discount) / 100 : discount,
-                      currency
-                    )}
-                  </span>
-                </div>
-              )}
-              {taxRate > 0 && (
-                <div data-invoice-text="tax" className="flex justify-between text-neutral-700">
-                  <span>Tax ({taxRate}%):</span>
-                  <span className="font-mono">+{formatCurrency(taxTotal, currency)}</span>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div data-invoice-text="grand-total" className="flex border-2 border-neutral-900 w-72">
-            <div className="bg-[#FFD700] px-4 py-2 text-xs font-bold text-neutral-900 uppercase tracking-wider border-r-2 border-neutral-900 flex items-center flex-1">
-              Total :
-            </div>
-            <div className="px-4 py-2 font-mono font-bold text-base text-neutral-900 text-right flex items-center justify-end">
-              {formatCurrency(total, currency)}
-            </div>
+        {/* Payment Method (Left) + Boxed Financial & Advance Paid Summary (Right) */}
+        <div className="flex justify-between items-start gap-8 my-5">
+          {/* Payment Method Section */}
+          <div data-invoice-cat="body" className="flex-1 min-w-0 max-w-[320px] pt-1 text-left text-xs space-y-1.5 text-neutral-800">
+            <span className="font-bold uppercase tracking-wider text-[11px] text-neutral-900 inline-block border-b-2 border-[#FFD700] pb-0.5">
+              Payment Method:
+            </span>
+            {business.bankDetails ? (
+              <p data-invoice-text="bank-details" className="whitespace-pre-line font-mono text-[11px] leading-relaxed text-neutral-700">
+                {business.bankDetails}
+              </p>
+            ) : (
+              <p data-invoice-text="bank-details" className="font-mono text-[11px] text-neutral-700">
+                Bank Wire / Direct Transfer
+              </p>
+            )}
           </div>
 
-          {amountPaid > 0 && (
-            <div className="w-72 border-2 border-neutral-900 divide-y-2 divide-neutral-900 text-xs">
-              <div className="flex justify-between px-4 py-1.5 bg-neutral-50 text-emerald-700 font-semibold">
-                <span>Advance Paid:</span>
-                <span className="font-mono">-{formatCurrency(amountPaid, currency)}</span>
+          {/* Boxed Financial & Advance Paid Summary */}
+          <div data-invoice-cat="total" className="flex flex-col items-end gap-2 shrink-0">
+            {(discount > 0 || taxRate > 0 || amountPaid > 0) && (
+              <div className="w-72 space-y-1 text-xs px-1">
+                <div data-invoice-text="subtotal" className="flex justify-between text-neutral-700">
+                  <span>Subtotal:</span>
+                  <span className="font-mono">{formatCurrency(subtotal, currency)}</span>
+                </div>
+                {discount > 0 && (
+                  <div data-invoice-text="discount" className="flex justify-between text-emerald-700 font-medium">
+                    <span>Discount:</span>
+                    <span className="font-mono">
+                      -{formatCurrency(
+                        discountType === "percentage" ? (subtotal * discount) / 100 : discount,
+                        currency
+                      )}
+                    </span>
+                  </div>
+                )}
+                {taxRate > 0 && (
+                  <div data-invoice-text="tax" className="flex justify-between text-neutral-700">
+                    <span>Tax ({taxRate}%):</span>
+                    <span className="font-mono">+{formatCurrency(taxTotal, currency)}</span>
+                  </div>
+                )}
               </div>
-              <div className="flex justify-between px-4 py-2 bg-neutral-900 text-white font-bold text-sm">
-                <span className="uppercase tracking-wider">Balance Due:</span>
-                <span className="font-mono">{formatCurrency(balanceDue, currency)}</span>
+            )}
+
+            <div data-invoice-text="grand-total" className="flex border-2 border-neutral-900 w-72">
+              <div className="bg-[#FFD700] px-4 py-2 text-xs font-bold text-neutral-900 uppercase tracking-wider border-r-2 border-neutral-900 flex items-center flex-1">
+                Total :
+              </div>
+              <div className="px-4 py-2 font-mono font-bold text-base text-neutral-900 text-right flex items-center justify-end">
+                {formatCurrency(total, currency)}
               </div>
             </div>
-          )}
+
+            {amountPaid > 0 && (
+              <div className="w-72 border-2 border-neutral-900 divide-y-2 divide-neutral-900 text-xs">
+                <div className="flex justify-between px-4 py-1.5 bg-neutral-50 text-emerald-700 font-semibold">
+                  <span>Advance Paid:</span>
+                  <span className="font-mono">-{formatCurrency(amountPaid, currency)}</span>
+                </div>
+                <div className="flex justify-between px-4 py-2 bg-neutral-900 text-white font-bold text-sm">
+                  <span className="uppercase tracking-wider">Balance Due:</span>
+                  <span className="font-mono">{formatCurrency(balanceDue, currency)}</span>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

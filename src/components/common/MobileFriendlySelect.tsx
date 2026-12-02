@@ -134,8 +134,8 @@ export const MobileFriendlySelect: React.FC<MobileFriendlySelectProps> = ({
           <div
             role="dialog"
             aria-label={title}
-            className={`fixed inset-x-0 bottom-0 z-[71] max-h-[78vh] rounded-t-2xl bg-white border-t sm:border border-[#E8E8E5] shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:fade-in sm:zoom-in-95 duration-150 sm:inset-auto sm:top-full sm:mt-1.5 sm:rounded-xl sm:max-h-[320px] sm:min-w-full sm:w-max sm:max-w-[360px] ${
-              align === "right" ? "sm:right-0" : "sm:left-0"
+            className={`fixed inset-x-0 bottom-0 z-[71] max-h-[78vh] rounded-t-2xl bg-white border-t sm:border border-[#E8E8E5] shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:animate-none duration-150 sm:absolute sm:inset-auto sm:top-full sm:mt-1.5 sm:rounded-xl sm:max-h-[320px] sm:min-w-[220px] sm:w-full sm:max-w-[360px] ${
+              align === "right" ? "sm:right-0 sm:left-auto" : "sm:left-0 sm:right-auto"
             }`}
           >
             {/* Mobile Drag Handle Pill */}

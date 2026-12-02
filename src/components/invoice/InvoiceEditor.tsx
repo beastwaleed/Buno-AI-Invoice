@@ -1399,6 +1399,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
           {/* Mobile View Toggle Pills */}
           <div className="flex lg:hidden bg-[#FAFAF8] p-1 rounded-lg border border-[#E8E8E5] shrink-0">
             <button
+              type="button"
               onClick={() => setActiveTab("edit")}
               className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
                 activeTab === "edit"
@@ -1409,6 +1410,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
               Form
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab("preview")}
               className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
                 activeTab === "preview"
@@ -2583,7 +2585,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
           </div>
 
           {/* Sticky Document Wrapper */}
-          <div id="invoice-preview-wrapper" className="lg:sticky lg:top-24 overflow-x-auto pb-12 w-full">
+          <div id="invoice-preview-wrapper" className="lg:sticky lg:top-24 overflow-x-auto overscroll-x-contain pb-12 w-full">
             <div
               style={{
                 width: `${760 * (zoomLevel / 100)}px`,
@@ -2712,7 +2714,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
 
           {/* Floating Mobile/Desktop Tactile Drag Bar for Active Selection */}
           {activeSelection && (
-            <div className="sticky bottom-4 z-40 bg-white/95 backdrop-blur-md border-2 border-blue-600/30 shadow-elevated rounded-2xl p-3.5 space-y-2.5 max-w-lg mx-auto animate-in slide-in-from-bottom-4 duration-150">
+            <div className="sticky bottom-20 lg:bottom-4 z-40 overscroll-x-contain bg-white/95 backdrop-blur-md border-2 border-blue-600/30 shadow-elevated rounded-2xl p-3.5 space-y-2.5 max-w-lg mx-auto animate-in slide-in-from-bottom-4 duration-150">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="w-6 h-6 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
