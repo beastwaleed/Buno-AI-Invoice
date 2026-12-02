@@ -2599,6 +2599,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
                     return (
                       <div
                         key={div.index}
+                        data-no-export="true"
                         style={{
                           left: `${div.left - 14}px`,
                           top: `${div.top}px`,
@@ -2606,7 +2607,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
                           width: "28px",
                         }}
                         onPointerDown={(e) => handleColumnDividerPointerDown(e, div.index)}
-                        className={`group absolute z-30 cursor-col-resize select-none touch-none flex items-stretch justify-center transition-opacity duration-150 ${
+                        className={`no-export no-print print:hidden group absolute z-30 cursor-col-resize select-none touch-none flex items-stretch justify-center transition-opacity duration-150 ${
                           isSelected || isThisDragging ? "opacity-100" : "opacity-35 hover:opacity-100"
                         }`}
                         title="Drag to resize column (MS Word style)"
@@ -2648,13 +2649,14 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
                   {/* Visual Bounding Box & Interactive Corner Drag Handle */}
                   {activeSelection && selectedBox && (
                     <div
+                      data-no-export="true"
                       style={{
                         top: `${selectedBox.top}px`,
                         left: `${selectedBox.left}px`,
                         width: `${selectedBox.width}px`,
                         height: `${selectedBox.height}px`,
                       }}
-                      className="absolute border-2 border-blue-600 rounded-lg pointer-events-none z-30 transition-all duration-75 shadow-lg shadow-blue-500/20"
+                      className="no-export no-print print:hidden absolute border-2 border-blue-600 rounded-lg pointer-events-none z-30 transition-all duration-75 shadow-lg shadow-blue-500/20"
                     >
                       {/* Corner Dots */}
                       <div className="absolute -top-1.5 -left-1.5 w-3 h-3 bg-white border-2 border-blue-600 rounded-full" />

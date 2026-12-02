@@ -8,6 +8,19 @@ export interface ExportOptions {
   quality?: number;
 }
 
+const TRANSPARENT_PIXEL =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+
+/**
+ * Excludes interactive canvas overlays (selection boxes, drag handles, column guides)
+ * from captured PNG, JPEG, and PDF exports.
+ */
+const exportNodeFilter = (node: HTMLElement): boolean => {
+  if (node?.classList?.contains?.("no-export")) return false;
+  if (node?.getAttribute?.("data-no-export") === "true") return false;
+  return true;
+};
+
 /**
  * Generates and downloads a high-resolution PDF of the invoice document.
  */
@@ -23,16 +36,14 @@ export async function exportToPdf(options: ExportOptions = {}) {
   const toastId = toast.loading("Generating high-resolution PDF...");
 
   try {
-    // Render element to high-res PNG data url (pixel ratio 2 for crisp print quality)
+    // Render element to high-res PNG data url (pixel ratio 2.5 for crisp print quality)
     const dataUrl = await toPng(element, {
       quality: 0.98,
       pixelRatio: 2.5,
       backgroundColor: "#FFFFFF",
-      cacheBust: true,
-      filter: (node: HTMLElement) => {
-        // Exclude any interactive zoom or edit controls if inside
-        return !node.classList?.contains("no-export");
-      },
+      includeQueryParams: true,
+      imagePlaceholder: TRANSPARENT_PIXEL,
+      filter: exportNodeFilter,
     });
 
     const pdf = new jsPDF({
@@ -99,7 +110,9 @@ export async function exportToPng(options: ExportOptions = {}) {
     const dataUrl = await toPng(element, {
       pixelRatio: 2.5,
       backgroundColor: "#FFFFFF",
-      cacheBust: true,
+      includeQueryParams: true,
+      imagePlaceholder: TRANSPARENT_PIXEL,
+      filter: exportNodeFilter,
     });
 
     const link = document.createElement("a");
@@ -139,7 +152,9 @@ export async function exportToJpeg(options: ExportOptions = {}) {
       quality,
       pixelRatio: 2,
       backgroundColor: "#FFFFFF",
-      cacheBust: true,
+      includeQueryParams: true,
+      imagePlaceholder: TRANSPARENT_PIXEL,
+      filter: exportNodeFilter,
     });
 
     const link = document.createElement("a");
