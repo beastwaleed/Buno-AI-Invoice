@@ -41,6 +41,7 @@ import { LogoBackgroundModal } from "@/components/common/LogoBackgroundModal";
 import { removeLogoBackground } from "@/lib/removeBackground";
 import { CURRENCIES } from "@/lib/currencies";
 import { VoiceAssistantButton } from "@/components/invoice/VoiceAssistantButton";
+import { ColorPaletteCircle } from "@/components/invoice/ColorPaletteCircle";
 
 export type CategoryKey = "logo" | "header" | "body" | "table" | "total";
 
@@ -1664,15 +1665,14 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
                     }`}
                   />
                 ))}
-                <input
-                  type="color"
-                  aria-label="Pick custom logo area background color"
-                  value={invoice.logoAreaBgColor || "#1E2125"}
-                  onChange={(e) =>
-                    setInvoice((prev) => ({ ...prev, logoAreaBgColor: e.target.value }))
+                <ColorPaletteCircle
+                  value={invoice.logoAreaBgColor}
+                  onChange={(hex) =>
+                    setInvoice((prev) => ({ ...prev, logoAreaBgColor: hex }))
                   }
-                  className="w-6 h-6 rounded-full cursor-pointer border border-slate-300 p-0 bg-transparent"
-                  title="Custom color"
+                  size="sm"
+                  align="right"
+                  title="Open custom color palette"
                 />
               </div>
             </div>
@@ -2283,9 +2283,10 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
           }`}
         >
           {/* Template Selector & Zoom Bar */}
-          <div className="bg-white p-3.5 rounded-xl border border-[#E8E8E5] shadow-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
-              <div className="flex items-center gap-2 min-w-0">
+          <div className="bg-white p-3.5 rounded-xl border border-[#E8E8E5] shadow-subtle space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              {/* Template Dropdown */}
+              <div className="flex items-center gap-2 min-w-0 flex-1 basis-[220px]">
                 <Palette className="w-4 h-4 text-[#4468E8] shrink-0" />
                 <span className="text-xs font-medium text-[#202124] shrink-0">Template:</span>
                 <select
@@ -2293,7 +2294,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
                   onChange={(e) =>
                     setInvoice({ ...invoice, templateId: e.target.value as TemplateId })
                   }
-                  className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[#E8E8E5] bg-white text-[#202124] focus:outline-none focus:ring-1 focus:ring-[#4468E8] max-w-[150px] sm:max-w-none truncate"
+                  className="flex-1 min-w-0 w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#E8E8E5] bg-white text-[#202124] focus:outline-none focus:ring-1 focus:ring-[#4468E8]"
                 >
                   {TEMPLATE_LIST.map((tpl) => (
                     <option key={tpl.slug} value={tpl.slug}>
@@ -2303,70 +2304,79 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
                 </select>
               </div>
 
-              {invoice.business?.logoUrl && (
-                <button
-                  type="button"
-                  onClick={() => handleToggleLogoBackground()}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all shrink-0 ${
-                    invoice.removeLogoBackground
-                      ? "bg-purple-50 text-purple-700 border-purple-200 shadow-2xs font-semibold"
-                      : "bg-[#FAFAF8] text-[#70757A] border-[#E8E8E5] hover:bg-slate-100"
-                  }`}
-                  title="Remove logo background for this template"
-                >
-                  <Wand2 className="w-3 h-3 text-purple-600" />
-                  <span className="hidden xs:inline">Transparent Logo:</span>
-                  <span className="text-[11px]">
-                    {invoice.removeLogoBackground ? "ON" : "OFF"}
-                  </span>
-                </button>
-              )}
+              {/* Logo Transparency & Background Color Controls */}
+              <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto flex-wrap">
+                {invoice.business?.logoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => handleToggleLogoBackground()}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all shrink-0 ${
+                      invoice.removeLogoBackground
+                        ? "bg-purple-50 text-purple-700 border-purple-200 shadow-2xs font-semibold"
+                        : "bg-[#FAFAF8] text-[#5F6368] border-[#E8E8E5] hover:bg-slate-100"
+                    }`}
+                    title="Remove logo background for this template"
+                  >
+                    <Wand2 className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+                    <span>Logo BG:</span>
+                    <span className="font-semibold">
+                      {invoice.removeLogoBackground ? "Clear" : "Keep"}
+                    </span>
+                  </button>
+                )}
 
-              {/* Quick Logo Area Backdrop Color Swatches right in Preview Toolbar */}
-              <div className="flex items-center gap-1.5 pl-1.5 border-l border-[#E8E8E5]">
-                <span className="text-[11px] text-[#70757A] hidden sm:inline">Logo BG:</span>
-                <button
-                  type="button"
-                  onClick={() => setInvoice((prev) => ({ ...prev, logoAreaBgColor: null }))}
-                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
-                    !invoice.logoAreaBgColor
-                      ? "bg-[#4468E8] text-white border-[#4468E8]"
-                      : "bg-white text-[#5F6368] border-[#E8E8E5]"
-                  }`}
-                  title="Reset to template default background"
-                >
-                  Auto
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setInvoice((prev) => ({ ...prev, logoAreaBgColor: "#FFFFFF" }))}
-                  className={`w-4 h-4 rounded-full border ${
-                    invoice.logoAreaBgColor === "#FFFFFF" ? "border-[#4468E8] ring-2 ring-[#4468E8]/30" : "border-slate-300"
-                  } bg-white`}
-                  title="White Logo Area"
-                />
-                <button
-                  type="button"
-                  onClick={() => setInvoice((prev) => ({ ...prev, logoAreaBgColor: "#1E2125" }))}
-                  className={`w-4 h-4 rounded-full border ${
-                    invoice.logoAreaBgColor === "#1E2125" ? "border-[#4468E8] ring-2 ring-[#4468E8]/30" : "border-slate-300"
-                  } bg-[#1E2125]`}
-                  title="Dark Charcoal Logo Area"
-                />
-                <input
-                  type="color"
-                  aria-label="Custom logo background color"
-                  value={invoice.logoAreaBgColor || "#1E2125"}
-                  onChange={(e) =>
-                    setInvoice((prev) => ({ ...prev, logoAreaBgColor: e.target.value }))
-                  }
-                  className="w-5 h-5 rounded-full cursor-pointer border border-slate-300 p-0 bg-transparent"
-                  title="Pick any logo background color"
-                />
+                <div className="flex items-center gap-1.5 sm:pl-2 sm:border-l sm:border-[#E8E8E5]">
+                  <span className="text-[11px] font-medium text-[#70757A] whitespace-nowrap">
+                    Logo Color:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setInvoice((prev) => ({ ...prev, logoAreaBgColor: null }))}
+                    className={`px-2 py-1 rounded-md text-[10px] font-semibold border transition-colors ${
+                      !invoice.logoAreaBgColor
+                        ? "bg-[#4468E8] text-white border-[#4468E8]"
+                        : "bg-white text-[#5F6368] border-[#E8E8E5] hover:bg-slate-50"
+                    }`}
+                    title="Reset to template default background"
+                  >
+                    Auto
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setInvoice((prev) => ({ ...prev, logoAreaBgColor: "#FFFFFF" }))}
+                    className={`w-5 h-5 rounded-full border transition-transform hover:scale-105 ${
+                      invoice.logoAreaBgColor === "#FFFFFF"
+                        ? "border-[#4468E8] ring-2 ring-[#4468E8]/30"
+                        : "border-slate-300"
+                    } bg-white`}
+                    title="White Logo Area"
+                    aria-label="Set white logo area"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setInvoice((prev) => ({ ...prev, logoAreaBgColor: "#1E2125" }))}
+                    className={`w-5 h-5 rounded-full border transition-transform hover:scale-105 ${
+                      invoice.logoAreaBgColor === "#1E2125"
+                        ? "border-[#4468E8] ring-2 ring-[#4468E8]/30"
+                        : "border-slate-300"
+                    } bg-[#1E2125]`}
+                    title="Dark Charcoal Logo Area"
+                    aria-label="Set dark charcoal logo area"
+                  />
+                  <ColorPaletteCircle
+                    value={invoice.logoAreaBgColor}
+                    onChange={(hex) =>
+                      setInvoice((prev) => ({ ...prev, logoAreaBgColor: hex }))
+                    }
+                    size="sm"
+                    align="right"
+                    title="Choose any logo background color"
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto pt-2 sm:pt-0 border-t border-[#F0F0EE] sm:border-0">
+            <div className="flex items-center justify-between gap-2 w-full pt-2 border-t border-[#F0F0EE]">
               {/* Zoom Controls */}
               <div className="flex items-center gap-1">
                 <button
@@ -2778,14 +2788,14 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
                           }`}
                         />
                       ))}
-                      <input
-                        type="color"
-                        aria-label="Custom logo background color"
-                        value={invoice.logoAreaBgColor || "#1E2125"}
-                        onChange={(e) =>
-                          setInvoice((prev) => ({ ...prev, logoAreaBgColor: e.target.value }))
+                      <ColorPaletteCircle
+                        value={invoice.logoAreaBgColor}
+                        onChange={(hex) =>
+                          setInvoice((prev) => ({ ...prev, logoAreaBgColor: hex }))
                         }
-                        className="w-5 h-5 rounded-full cursor-pointer border border-slate-300 p-0 bg-transparent"
+                        size="sm"
+                        align="right"
+                        title="Open custom color palette"
                       />
                     </div>
                   </div>
