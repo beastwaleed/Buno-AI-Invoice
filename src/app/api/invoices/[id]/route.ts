@@ -105,6 +105,7 @@ export async function PUT(
       if (body.removeLogoBackground !== undefined) snap.removeLogoBackground = body.removeLogoBackground;
       if (body.transparentLogoUrl !== undefined) snap.transparentLogoUrl = body.transparentLogoUrl;
       if (body.originalLogoUrl !== undefined) snap.originalLogoUrl = body.originalLogoUrl;
+      if (body.logoAreaBgColor !== undefined) snap.logoAreaBgColor = body.logoAreaBgColor;
 
       return tx.invoice.update({
         where: { id: params.id, userId: user.id },

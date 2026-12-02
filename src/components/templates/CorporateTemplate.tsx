@@ -38,7 +38,11 @@ export const CorporateTemplate: React.FC<TemplateProps> = ({
         <div data-invoice-cat="header" className="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-8 border-b border-slate-200">
           <div className="flex items-center gap-4">
             {business.logoUrl ? (
-              <div data-invoice-cat="logo" className="inline-block">
+              <div
+                data-invoice-cat="logo"
+                style={invoice.logoAreaBgColor ? { backgroundColor: invoice.logoAreaBgColor } : undefined}
+                className={`inline-block ${invoice.logoAreaBgColor ? "p-2 rounded-lg" : ""}`}
+              >
                 <img
                   src={business.logoUrl}
                   alt={business.businessName}

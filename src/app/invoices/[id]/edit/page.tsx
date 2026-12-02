@@ -53,6 +53,7 @@ export default async function EditInvoicePage({
     removeLogoBackground: parsedBusinessSnapshot.removeLogoBackground,
     transparentLogoUrl: parsedBusinessSnapshot.transparentLogoUrl,
     originalLogoUrl: parsedBusinessSnapshot.originalLogoUrl,
+    logoAreaBgColor: parsedBusinessSnapshot.logoAreaBgColor || null,
     invoiceDate: invoice.invoiceDate.toISOString().split("T")[0],
     dueDate: invoice.dueDate.toISOString().split("T")[0],
     business: {

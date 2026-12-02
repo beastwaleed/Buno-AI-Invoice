@@ -25,7 +25,7 @@ export default async function TemplatesPage() {
     <AppShell
       user={user}
       title="Invoice Template Library"
-      subtitle="Explore 9 authentic design systems crafted for consulting, studios, agency brands, and enterprise."
+      subtitle="Explore 12 authentic design systems crafted for consulting, studios, agency brands, and enterprise."
     >
       <TemplatesGalleryClient
         currentDefault={currentDefault}

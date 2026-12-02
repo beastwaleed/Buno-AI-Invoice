@@ -93,11 +93,11 @@ export const TemplatesGalleryClient: React.FC<TemplatesGalleryClientProps> = ({
   const filteredTemplates = TEMPLATE_LIST.filter((tpl) => {
     if (filter === "all") return true;
     if (filter === "minimal")
-      return ["minimal", "wave", "compact"].includes(tpl.slug);
+      return ["minimal", "wave", "compact", "contractor"].includes(tpl.slug);
     if (filter === "corporate")
-      return ["corporate", "classic", "royal-blue"].includes(tpl.slug);
+      return ["corporate", "classic", "royal-blue", "service-horizon"].includes(tpl.slug);
     if (filter === "creative")
-      return ["agency-sidebar", "amber-grid", "crimson"].includes(tpl.slug);
+      return ["agency-sidebar", "amber-grid", "crimson", "ocean-wave"].includes(tpl.slug);
     return true;
   });
 

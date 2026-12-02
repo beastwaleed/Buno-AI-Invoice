@@ -150,6 +150,7 @@ export async function POST(req: NextRequest) {
               removeLogoBackground: body.removeLogoBackground,
               transparentLogoUrl: body.transparentLogoUrl,
               originalLogoUrl: body.originalLogoUrl,
+              logoAreaBgColor: body.logoAreaBgColor,
             })
           : JSON.stringify({
               fontSizeConfig,
@@ -157,6 +158,7 @@ export async function POST(req: NextRequest) {
               removeLogoBackground: body.removeLogoBackground,
               transparentLogoUrl: body.transparentLogoUrl,
               originalLogoUrl: body.originalLogoUrl,
+              logoAreaBgColor: body.logoAreaBgColor,
             }),
         customerSnapshot: customerSnapshot ? JSON.stringify(customerSnapshot) : null,
         items: {

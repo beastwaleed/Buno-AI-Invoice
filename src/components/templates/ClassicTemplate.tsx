@@ -44,12 +44,16 @@ export const ClassicTemplate: React.FC<TemplateProps> = ({ invoice }) => {
             </div>
             <div className="text-right">
               {business.logoUrl ? (
-                <div data-invoice-cat="logo" className="inline-block">
+                <div
+                  data-invoice-cat="logo"
+                  style={invoice.logoAreaBgColor ? { backgroundColor: invoice.logoAreaBgColor } : undefined}
+                  className={`inline-block ml-auto mb-2 ${invoice.logoAreaBgColor ? "p-2 rounded-lg" : ""}`}
+                >
                   <img
                     src={business.logoUrl}
                     alt={business.businessName}
                     data-invoice-logo="true"
-                    className="h-12 w-auto object-contain ml-auto mb-2"
+                    className="h-12 w-auto object-contain"
                   />
                 </div>
               ) : null}

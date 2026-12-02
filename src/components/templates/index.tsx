@@ -9,8 +9,11 @@ import { AmberGridTemplate } from "./AmberGridTemplate";
 import { CrimsonTemplate } from "./CrimsonTemplate";
 import { RoyalBlueTemplate } from "./RoyalBlueTemplate";
 import { AgencySidebarTemplate } from "./AgencySidebarTemplate";
+import { OceanWaveTemplate } from "./OceanWaveTemplate";
+import { ContractorTemplate } from "./ContractorTemplate";
+import { ServiceHorizonTemplate } from "./ServiceHorizonTemplate";
 
-// 9 Production Templates (Classic Ledger is default)
+// 12 Production Templates (Classic Ledger is default)
 export const TEMPLATE_LIST: TemplateDefinition[] = [
   {
     slug: "classic",
@@ -73,6 +76,27 @@ export const TEMPLATE_LIST: TemplateDefinition[] = [
     name: "Agency Sidebar",
     description: "Charcoal brand sidebar with rounded geometry, warm accents, and total badge.",
     accentColor: "#E06D38",
+    fontStyle: "sans",
+  },
+  {
+    slug: "ocean-wave",
+    name: "Ocean Wave",
+    description: "Deep cobalt curved SVG wave header, crisp bordered table, and signature Thank You footer.",
+    accentColor: "#0B4EA2",
+    fontStyle: "sans",
+  },
+  {
+    slug: "contractor",
+    name: "Contractor Monochrome",
+    description: "Bold architectural monochrome typography, solid black table bar, and formal terms block.",
+    accentColor: "#111111",
+    fontStyle: "sans",
+  },
+  {
+    slug: "service-horizon",
+    name: "Service Horizon",
+    description: "Clean minimalist table with royal blue accent band and branded full-width footer.",
+    accentColor: "#3B66F5",
     fontStyle: "sans",
   },
 ];
@@ -167,6 +191,12 @@ export const InvoiceRenderer: React.FC<InvoiceRendererProps> = ({
         return <RoyalBlueTemplate invoice={effectiveInvoice} accentColor={accentColor} />;
       case "agency-sidebar":
         return <AgencySidebarTemplate invoice={effectiveInvoice} accentColor={accentColor} />;
+      case "ocean-wave":
+        return <OceanWaveTemplate invoice={effectiveInvoice} accentColor={accentColor} />;
+      case "contractor":
+        return <ContractorTemplate invoice={effectiveInvoice} accentColor={accentColor} />;
+      case "service-horizon":
+        return <ServiceHorizonTemplate invoice={effectiveInvoice} accentColor={accentColor} />;
       case "classic":
       default:
         return <ClassicTemplate invoice={effectiveInvoice} accentColor={accentColor} />;

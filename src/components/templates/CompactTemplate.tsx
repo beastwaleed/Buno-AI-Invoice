@@ -35,7 +35,11 @@ export const CompactTemplate: React.FC<TemplateProps> = ({ invoice }) => {
         <div data-invoice-cat="header" className="flex justify-between items-center pb-4 border-b border-neutral-300">
           <div className="flex items-center gap-3">
             {business.logoUrl ? (
-              <div data-invoice-cat="logo" className="inline-block">
+              <div
+                data-invoice-cat="logo"
+                style={invoice.logoAreaBgColor ? { backgroundColor: invoice.logoAreaBgColor } : undefined}
+                className={`inline-block ${invoice.logoAreaBgColor ? "p-1.5 rounded-lg" : ""}`}
+              >
                 <img
                   src={business.logoUrl}
                   alt={business.businessName}

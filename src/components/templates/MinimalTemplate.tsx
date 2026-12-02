@@ -35,12 +35,16 @@ export const MinimalTemplate: React.FC<TemplateProps> = ({ invoice }) => {
         <div data-invoice-cat="header" className="flex justify-between items-start pb-12">
           <div>
             {business.logoUrl ? (
-              <div data-invoice-cat="logo" className="inline-block">
+              <div
+                data-invoice-cat="logo"
+                style={invoice.logoAreaBgColor ? { backgroundColor: invoice.logoAreaBgColor } : undefined}
+                className={`inline-block mb-3 ${invoice.logoAreaBgColor ? "p-2 rounded-lg" : ""}`}
+              >
                 <img
                   src={business.logoUrl}
                   alt={business.businessName}
                   data-invoice-logo="true"
-                  className="h-10 w-auto object-contain mb-3"
+                  className="h-10 w-auto object-contain"
                 />
               </div>
             ) : null}

@@ -112,10 +112,10 @@ export default async function SettingsPage() {
                 <Palette className="w-4 h-4 text-[#4468E8]" />
                 <div>
                   <span className="font-semibold text-[#202124] block">
-                    Invoice Template Library (11 Available)
+                    Invoice Template Library (12 Available)
                   </span>
                   <span className="text-[#70757A] text-[11px]">
-                    Explore 11 authentic design systems crafted for consulting, studios, agency brands, and enterprise.
+                    Explore 12 authentic design systems crafted for consulting, studios, agency brands, and enterprise.
                   </span>
                 </div>
               </div>

@@ -16,6 +16,9 @@ export type TemplateId =
   | "crimson"
   | "royal-blue"
   | "agency-sidebar"
+  | "ocean-wave"
+  | "contractor"
+  | "service-horizon"
   | "modern"
   | "elegant";
 
@@ -112,6 +115,7 @@ export interface InvoiceData {
   removeLogoBackground?: boolean;
   transparentLogoUrl?: string | null;
   originalLogoUrl?: string | null;
+  logoAreaBgColor?: string | null;
 
   business: BusinessProfileData;
   customer?: CustomerData | null;
