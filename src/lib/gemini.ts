@@ -4,124 +4,214 @@ import { z } from "zod";
 const apiKey = process.env.GEMINI_API_KEY || "";
 const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
 
+// Verified fast low-latency Gemini Flash models ordered by speed & availability
 const CANDIDATE_MODELS = [
-  "gemini-3.5-flash",
-  "gemini-3.8-flash",
-  "gemini-flash-latest",
-  "gemini-3.1-flash-lite",
+  "gemini-flash-lite-latest",
+  "gemini-3.5-flash-lite",
+  "gemini-3-flash-preview",
 ];
 
-async function generateWithFallback(systemPrompt: string, userPrompt: string): Promise<string> {
+const MODEL_TIMEOUT_MS = 4500;
+
+async function generateWithFallback(
+  systemPrompt: string,
+  userPrompt: string,
+  jsonMode: boolean = false
+): Promise<string> {
   if (!genAI) throw new Error("No Gemini client initialized");
 
   let lastError: any = null;
   for (const modelName of CANDIDATE_MODELS) {
     try {
-      const model = genAI.getGenerativeModel({ model: modelName });
-      const result = await model.generateContent([systemPrompt, userPrompt]);
-      return result.response.text().trim();
+      const model = genAI.getGenerativeModel({
+        model: modelName,
+        generationConfig: {
+          temperature: 0.1,
+          ...(jsonMode ? { responseMimeType: "application/json" } : {}),
+        },
+      });
+
+      const responsePromise = model.generateContent([systemPrompt, userPrompt]);
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error(`Timeout (${MODEL_TIMEOUT_MS}ms) on ${modelName}`)), MODEL_TIMEOUT_MS)
+      );
+
+      const result = await Promise.race([responsePromise, timeoutPromise]);
+      const text = result.response.text().trim();
+      if (text) return text;
     } catch (e: any) {
       lastError = e;
-      // continue to next model on 503 or 404
-      if (e.message?.includes("503") || e.message?.includes("404")) {
+      const msg = String(e?.message || "");
+      const status = e?.status;
+      if (
+        status === 404 ||
+        status === 429 ||
+        status === 503 ||
+        status === 500 ||
+        msg.includes("503") ||
+        msg.includes("404") ||
+        msg.includes("429") ||
+        msg.includes("Timeout") ||
+        msg.includes("fetch")
+      ) {
         continue;
       }
       throw e;
     }
   }
-  throw lastError;
+  throw lastError || new Error("All Gemini models failed");
 }
+
+const optionalTrimmedString = z
+  .string()
+  .nullish()
+  .transform((v) => (v && v.trim() ? v.trim() : undefined));
+
 export const AIInvoiceSchema = z.object({
-  customerName: z.string().default("Valued Client"),
-  customerEmail: z.string().optional(),
-  customerAddress: z.string().optional(),
-  currency: z.string().default("USD"),
-  invoiceNumber: z.string().optional(),
-  invoiceDate: z.string().optional(),
-  dueDate: z.string().optional(),
-  paymentTerms: z.string().optional(),
-  taxRate: z.number().default(0),
-  discount: z.number().default(0),
-  notes: z.string().optional(),
-  items: z.array(
-    z.object({
-      description: z.string(),
-      quantity: z.number().default(1),
-      unit: z.string().default("unit"),
-      unitPrice: z.number().default(0),
-    })
-  ),
+  customerName: z
+    .string()
+    .nullish()
+    .transform((v) => (v && v.trim() ? v.trim() : "Valued Client")),
+  customerCompany: optionalTrimmedString,
+  customerEmail: optionalTrimmedString,
+  customerPhone: optionalTrimmedString,
+  customerAddress: optionalTrimmedString,
+  currency: z
+    .string()
+    .nullish()
+    .transform((v) => (v && v.trim() ? v.trim().toUpperCase().slice(0, 5) : "USD")),
+  invoiceNumber: optionalTrimmedString,
+  invoiceDate: optionalTrimmedString,
+  dueDate: optionalTrimmedString,
+  paymentTerms: optionalTrimmedString,
+  taxRate: z.coerce.number().min(0).max(100).catch(0),
+  discount: z.coerce.number().min(0).catch(0),
+  discountType: z
+    .enum(["percentage", "fixed"])
+    .nullish()
+    .transform((v) => v || "fixed"),
+  amountPaid: z.coerce.number().min(0).catch(0),
+  notes: optionalTrimmedString,
+  items: z
+    .array(
+      z.object({
+        description: z
+          .string()
+          .nullish()
+          .transform((v) => (v && v.trim() ? v.trim() : "Service Item")),
+        quantity: z.coerce.number().positive().catch(1),
+        unit: z
+          .string()
+          .nullish()
+          .transform((v) => (v && v.trim() ? v.trim() : "unit")),
+        unitPrice: z.coerce.number().min(0).catch(0),
+      })
+    )
+    .default([]),
 });
 
 export type AIInvoiceParsed = z.infer<typeof AIInvoiceSchema>;
 
 /**
- * 1. Prompt-to-Invoice: Extracts structured invoice data from prompt text
+ * Resolves ISO YYYY-MM-DD dates from model strings (including relative phrases like "14 days").
+ */
+function normalizeDateField(raw?: string, fallbackDaysOffset?: number): string | undefined {
+  if (!raw) {
+    if (fallbackDaysOffset !== undefined) {
+      const d = new Date();
+      d.setDate(d.getDate() + fallbackDaysOffset);
+      return d.toISOString().split("T")[0];
+    }
+    return undefined;
+  }
+
+  const trimmed = raw.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+
+  const relMatch = trimmed.match(/(\d+)\s*(?:day|days|din|d)\b/i);
+  if (relMatch) {
+    const days = parseInt(relMatch[1], 10);
+    if (!isNaN(days)) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split("T")[0];
+    }
+  }
+
+  const parsed = new Date(trimmed);
+  if (!isNaN(parsed.getTime())) {
+    return parsed.toISOString().split("T")[0];
+  }
+
+  if (fallbackDaysOffset !== undefined) {
+    const d = new Date();
+    d.setDate(d.getDate() + fallbackDaysOffset);
+    return d.toISOString().split("T")[0];
+  }
+  return undefined;
+}
+
+/**
+ * 1. Prompt-to-Invoice: Extracts structured invoice data from natural language text
  */
 export async function parsePromptToInvoice(
   prompt: string,
   userCurrency: string = "USD"
 ): Promise<AIInvoiceParsed> {
   if (!genAI) {
-    // Intelligent fallback parser when API key isn't provided yet
     return fallbackPromptParser(prompt, userCurrency);
   }
 
+  const today = new Date().toISOString().split("T")[0];
+
   try {
-    const systemPrompt = `You are a world-class multilingual financial and billing AI assistant for Buno Invoice Generator.
-The user may provide invoice details in ANY language or script, including:
-- English
-- Urdu (both Urdu Nastaliq script and Roman Urdu like "Ali Khan k liye 50 hazar rupay ki invoice banao 2 website design k...")
-- Hindi (both Devanagari script and Hinglish like "Sharma Enterprises ke liye 15000 ka bill bana do...")
-- Arabic (e.g., "فاتورة لشركة الأمل بقيمة 5000 درهم...")
-- Spanish, French, German, or any other global language.
+    const systemPrompt = `You extract structured invoice fields from user text (English, Urdu, Roman Urdu, Hindi, Hinglish, Arabic, etc.) as strict raw JSON.
+Today's date is ${today}. Default currency is "${userCurrency}".
 
-Your job:
-1. Accurately understand the user's intent regardless of language, Romanized spelling, accents, or regional phrasing.
-2. Extract or infer:
-   - customerName: The client or company name (e.g., "Ali Khan", "Sharma Enterprises", "Acme Labs").
-   - customerEmail and customerAddress if mentioned.
-   - items: Itemized array of services or products with clean, professional descriptions (translate informal descriptions into crisp invoice line items like "Web Design & Development", "Brand Identity Package", "Consulting Services" while preserving client names).
-   - quantity: Item count (defaults to 1).
-   - unitPrice: Exact unit price as a number. Note: words like "hazar" or "k" mean 1,000 (e.g., "50 hazar" = 50000, "1 lakh" = 100000).
-   - currency: Extract currency from context:
-     * 'rupay', 'rupees', 'rs', 'روپے' -> "PKR" (or "INR" if India-specific context like lakh/crore)
-     * 'dollar', '$' -> "USD" (or "CAD"/"AUD" if specified)
-     * 'euro', '€' -> "EUR"
-     * 'pound', '£' -> "GBP"
-     * 'dirham', 'aed', 'درہم' -> "AED"
-     * 'riyal', 'sar', 'ریال' -> "SAR"
-     * If no currency is mentioned, use user's default currency: "${userCurrency}".
-   - dueDate: Target due date (e.g. YYYY-MM-DD or relative like '14 days' or 'aglay hafte' -> 7 days).
-   - taxRate: Percentage tax if mentioned (e.g., 5, 8, 10).
-   - discount: Discount amount or percentage if mentioned.
-   - notes: Professional thank-you note or terms.
+Extraction rules:
+- Extract every detail mentioned cleanly without inventing fake prices or fake items:
+  - customerName: person or client name.
+  - customerCompany: company/organization name if separate or mentioned.
+  - customerEmail, customerPhone, customerAddress: extract if present, else null.
+  - currency: 3-letter ISO code (PKR for rupay/rs/rupees/روپے unless Indian ₹/INR/lakh+India specified; USD for $/dollar; EUR for €/euro; GBP for £/pound; AED for dirham; SAR for riyal). Otherwise "${userCurrency}".
+  - invoiceNumber: extract if explicitly mentioned (e.g. INV-204), else null.
+  - invoiceDate: YYYY-MM-DD if mentioned, else "${today}".
+  - dueDate: YYYY-MM-DD calculated relative to ${today} when phrases like "in 14 days", "15 din baad", "Net 30", or explicit dates are given.
+  - paymentTerms: e.g., "Due in 14 days" or "Net 15" if mentioned, else null.
+  - taxRate: tax percentage number (e.g., 18 for "18% GST" or "18% tax"), default 0.
+  - discount: numeric discount value, default 0.
+  - discountType: "percentage" if discount has "%" or "percent", otherwise "fixed".
+  - amountPaid: numeric advance/deposit/paid amount if mentioned (e.g., "advance 10000", "paid 500", "deposit Rs 5000"), default 0.
+  - notes: extract payment/special notes if mentioned, or concise thank-you note.
+  - items: list EVERY item/service mentioned with exact quantity, unit, and unitPrice:
+    * Convert number words ("50 hazar" / "50k" -> 50000, "1 lakh" -> 100000).
+    * If user gives total for multiple items (e.g., "2 logos total 1000"), unitPrice is total/quantity (500). If rate/each ("2 logos at 500" or "2x Logo 500"), unitPrice is 500.
 
-Output conforming strictly to this JSON structure:
+Return ONLY a JSON object matching:
 {
-  "customerName": "Client or Company name",
-  "customerEmail": "email if mentioned",
-  "customerAddress": "address if mentioned",
-  "currency": "USD, EUR, GBP, PKR, INR, AED, SAR, etc.",
-  "invoiceNumber": "optional number if mentioned",
-  "dueDate": "YYYY-MM-DD or relative like '14 days'",
-  "paymentTerms": "e.g. Due in 14 days",
-  "taxRate": 0,
-  "discount": 0,
-  "notes": "Thank you for your business.",
-  "items": [
-    {
-      "description": "Item or service name",
-      "quantity": 1,
-      "unit": "hrs, project, unit, etc",
-      "unitPrice": 100
-    }
-  ]
-}
+  "customerName": string,
+  "customerCompany": string | null,
+  "customerEmail": string | null,
+  "customerPhone": string | null,
+  "customerAddress": string | null,
+  "currency": string,
+  "invoiceNumber": string | null,
+  "invoiceDate": string | null,
+  "dueDate": string | null,
+  "paymentTerms": string | null,
+  "taxRate": number,
+  "discount": number,
+  "discountType": "percentage" | "fixed",
+  "amountPaid": number,
+  "notes": string | null,
+  "items": [{ "description": string, "quantity": number, "unit": string, "unitPrice": number }]
+}`;
 
-DO NOT include any markdown code fence backticks (\`\`\`json or \`\`\`). Return ONLY valid raw JSON text. Default currency is ${userCurrency}.`;
-
-    const text = await generateWithFallback(systemPrompt, `User Prompt: "${prompt}"`);
+    const text = await generateWithFallback(
+      systemPrompt,
+      `User Prompt:\n${prompt}`,
+      true
+    );
     const cleanedText = text
       .replace(/^```json\s*/i, "")
       .replace(/^```\s*/i, "")
@@ -129,9 +219,17 @@ DO NOT include any markdown code fence backticks (\`\`\`json or \`\`\`). Return 
       .trim();
 
     const rawJson = JSON.parse(cleanedText);
-    return AIInvoiceSchema.parse(rawJson);
+    const parsed = AIInvoiceSchema.parse(rawJson);
+
+    return {
+      ...parsed,
+      currency: parsed.currency || userCurrency,
+      invoiceDate: normalizeDateField(parsed.invoiceDate),
+      dueDate: normalizeDateField(parsed.dueDate),
+      items: parsed.items.length > 0 ? parsed.items : fallbackPromptParser(prompt, userCurrency).items,
+    };
   } catch (error) {
-    console.warn("Gemini API call failed or unconfigured, falling back to local extractor:", error);
+    console.warn("Gemini API call failed or timed out, falling back to local extractor:", error);
     return fallbackPromptParser(prompt, userCurrency);
   }
 }
@@ -145,12 +243,12 @@ export async function improveDescription(rawDescription: string): Promise<string
   }
 
   try {
-    const prompt = `Rewrite this invoice item description to sound highly professional, crisp, and standard in B2B consulting/services invoices. Keep it concise (1 to 2 sentences max). Do not use quotation marks or preambles.
-Original: "${rawDescription}"`;
+    const prompt = `Rewrite this invoice item description to sound professional, crisp, and standard in B2B invoices. Keep it concise (1 to 2 short sentences). Output ONLY the improved description without quotes.\nOriginal: "${rawDescription}"`;
 
     const text = await generateWithFallback(
-      "You are a professional B2B invoicing copywriter. Output only the improved description.",
-      prompt
+      "You are a concise B2B invoicing copywriter. Output only the improved description text.",
+      prompt,
+      false
     );
     return text.replace(/^["']|["']$/g, "");
   } catch {
@@ -202,7 +300,8 @@ Return ONLY the message body.`;
 
     const text = await generateWithFallback(
       "You are a professional receivables and billing manager.",
-      prompt
+      prompt,
+      false
     );
     return text;
   } catch {
@@ -211,72 +310,139 @@ Return ONLY the message body.`;
 }
 
 /**
- * Fallback parser for natural language prompts when Gemini key is not yet set
+ * Helper to expand shortcuts like "50k", "50 hazar", "1.5 lakh"
+ */
+function parseHumanNumber(raw: string): number {
+  const clean = raw.toLowerCase().replace(/,/g, "").trim();
+  const num = parseFloat(clean);
+  if (isNaN(num)) return 0;
+  if (/(?:hazar|hazaar|\bk\b)/i.test(clean)) return num * 1000;
+  if (/lakh/i.test(clean)) return num * 100000;
+  return num;
+}
+
+/**
+ * High-accuracy deterministic fallback parser when Gemini is unreachable/unconfigured
  */
 function fallbackPromptParser(prompt: string, defaultCurrency: string): AIInvoiceParsed {
   const p = prompt.toLowerCase();
-  
+
   // Extract currency
   let currency = defaultCurrency;
   if (p.includes("usd") || p.includes("$") || p.includes("dollar")) currency = "USD";
   else if (p.includes("eur") || p.includes("€") || p.includes("euro")) currency = "EUR";
   else if (p.includes("gbp") || p.includes("£") || p.includes("pound")) currency = "GBP";
   else if (p.includes("pkr") || p.includes("rs") || p.includes("rupee") || p.includes("rupay") || p.includes("روپے")) currency = "PKR";
-  else if (p.includes("inr") || p.includes("₹") || p.includes("lakh")) currency = "INR";
+  else if (p.includes("inr") || p.includes("₹") || p.includes("lakh") || p.includes("gst")) currency = "INR";
   else if (p.includes("aed") || p.includes("dirham") || p.includes("درہم")) currency = "AED";
   else if (p.includes("sar") || p.includes("riyal") || p.includes("ریال")) currency = "SAR";
 
-  // Extract customer name (support English 'for X', Roman Urdu 'X k liye / ke liye', Hindi, etc.)
-  let customerName = "Client Partner";
-  const forMatch = prompt.match(/(?:for|naam)\s+([A-Za-z0-9\s&]+?)(?:\.|\,|\band\b|three|two|one|\d|\$|at)/i);
-  const urduMatch = prompt.match(/^([A-Za-z0-9\s&]+?)\s+(?:k liye|ke liye)/i);
-  if (urduMatch && urduMatch[1].trim().length > 2) {
-    customerName = urduMatch[1].trim();
-  } else if (forMatch && forMatch[1].trim().length > 2) {
+  // Extract email & phone
+  const emailMatch = prompt.match(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/);
+  const phoneMatch = prompt.match(/(?:\+?\d[\d\s-]{7,15}\d)/);
+
+  // Extract customer name
+  let customerName = "Valued Client";
+  const labelCustMatch = prompt.match(/(?:client|customer|bill to|billed to)\s*[:\-]\s*([^\n,;.]+)/i);
+  const urduMatch = prompt.match(/([A-Za-z0-9\s&.-]+?)\s+(?:k liye|ke liye|kay liye)/i);
+  const forMatch = prompt.match(/\b(?:for|to|naam)\s+([A-Z][A-Za-z0-9\s&.-]{1,40}?)(?=\s*(?:[,:.\n;]|\bat\b|\bwith\b|\bfor\b|\band\b|\d|$))/i);
+  if (labelCustMatch && labelCustMatch[1].trim().length > 1) {
+    customerName = labelCustMatch[1].trim();
+  } else if (urduMatch && urduMatch[1].trim().length > 1) {
+    customerName = urduMatch[1].replace(/^(?:create|make|generate|invoice|bill)\s+(?:an?\s+)?(?:invoice|bill)\s+(?:for\s+)?/i, "").trim();
+  } else if (forMatch && forMatch[1].trim().length > 1) {
     customerName = forMatch[1].trim();
   }
 
+  // Extract invoice number
+  const invMatch = prompt.match(/\b(INV[-\s#]?\d+[A-Za-z0-9-]*)\b/i);
+
   // Extract tax
   let taxRate = 0;
-  const taxMatch = prompt.match(/(\d+(?:\.\d+)?)\s*(?:%|percent)\s*tax/i);
+  const taxMatch = prompt.match(/(\d+(?:\.\d+)?)\s*(?:%|percent)\s*(?:gst|vat|tax)\b|\btax\s*(?:of\s*)?(\d+(?:\.\d+)?)\s*%/i);
   if (taxMatch) {
-    taxRate = parseFloat(taxMatch[1]);
+    taxRate = parseFloat(taxMatch[1] || taxMatch[2]) || 0;
   }
 
-  // Extract items
-  const items = [];
-  const regex = /(?:(\d+)\s+)?([A-Za-z\s]+?)\s+(?:at|for|@|costing)\s+(?:rs|usd|\$|€|£)?\s*([\d,]+)/gi;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(prompt)) !== null) {
-    const qty = match[1] ? parseInt(match[1]) : 1;
-    const desc = match[2].trim();
-    const price = parseFloat(match[3].replace(/,/g, ""));
-    if (desc && !isNaN(price)) {
-      items.push({
-        description: desc.charAt(0).toUpperCase() + desc.slice(1),
-        quantity: qty,
-        unit: qty > 1 ? "units" : "project",
-        unitPrice: price,
-      });
+  // Extract discount
+  let discount = 0;
+  let discountType: "percentage" | "fixed" = "fixed";
+  const discMatch = prompt.match(/(\d+(?:,\d+)*(?:\.\d+)?)\s*(%|percent)?\s*discount|\bdiscount\s*(?:of\s*)?(?:rs|pkr|usd|\$|€|£)?\s*(\d+(?:,\d+)*(?:\.\d+)?)\s*(%|percent)?/i);
+  if (discMatch) {
+    discount = parseFloat((discMatch[1] || discMatch[3] || "0").replace(/,/g, "")) || 0;
+    if (discMatch[2] || discMatch[4]) discountType = "percentage";
+  }
+
+  // Extract advance / amount paid
+  let amountPaid = 0;
+  const advMatch = prompt.match(/(?:advance(?:\s+paid|\s+payment)?|paid|deposit)\s*(?:of|:)?\s*(?:rs|pkr|usd|inr|\$|€|£)?\s*([\d,]+(?:\.\d+)?(?:\s*(?:k|hazar|lakh))?)/i);
+  if (advMatch) {
+    amountPaid = parseHumanNumber(advMatch[1]);
+  }
+
+  // Extract due date offset & payment terms
+  let dueDate: string | undefined;
+  let paymentTerms = "Due in 14 days";
+  const dueDaysMatch = prompt.match(/(?:due\s*(?:in|date)?|net|baad)\s*(\d+)\s*(?:day|days|din)/i);
+  if (dueDaysMatch) {
+    const days = parseInt(dueDaysMatch[1], 10);
+    dueDate = normalizeDateField(undefined, days);
+    paymentTerms = `Due in ${days} days`;
+  }
+
+  // Extract multi-clause line items cleanly
+  const items: AIInvoiceParsed["items"] = [];
+  const cleanForItems = prompt
+    .replace(emailMatch?.[0] || "", "")
+    .replace(advMatch?.[0] || "", "")
+    .replace(taxMatch?.[0] || "", "")
+    .replace(discMatch?.[0] || "", "")
+    .replace(dueDaysMatch?.[0] || "", "");
+
+  const clauses = cleanForItems.split(/[,;\n]+|\band\b/i).map((s) => s.trim()).filter(Boolean);
+  for (const clause of clauses) {
+    const m = clause.match(
+      /(?:(\d+)\s*[x×]?\s+)?([A-Za-z][A-Za-z0-9\s/&+-]{1,45}?)\s+(?:at|for|@|costing|each|ka|ke|of|-)?\s*(?:rs\.?|pkr|usd|inr|aed|sar|\$|€|£|₹)?\s*([\d,]+(?:\.\d+)?(?:\s*(?:k|hazar|lakh))?)/i
+    );
+    if (m) {
+      const qty = m[1] ? Math.max(1, parseInt(m[1], 10)) : 1;
+      const desc = m[2]
+        .replace(/^(?:create|make|an?|the|invoice|bill|for)\s+/i, "")
+        .trim();
+      const price = parseHumanNumber(m[3]);
+      if (desc && price > 0) {
+        items.push({
+          description: desc.charAt(0).toUpperCase() + desc.slice(1),
+          quantity: qty,
+          unit: qty > 1 ? "units" : "unit",
+          unitPrice: price,
+        });
+      }
     }
   }
 
   if (items.length === 0) {
     items.push({
-      description: prompt.slice(0, 80) || "Professional Consulting Services",
+      description: prompt.trim().slice(0, 80) || "Professional Services",
       quantity: 1,
       unit: "project",
-      unitPrice: 1500,
+      unitPrice: 0,
     });
   }
 
   return {
     customerName,
+    customerEmail: emailMatch?.[0],
+    customerPhone: phoneMatch?.[0]?.trim(),
     currency,
+    invoiceNumber: invMatch?.[1]?.toUpperCase(),
+    dueDate,
+    paymentTerms,
     taxRate,
-    discount: 0,
-    paymentTerms: "Due in 14 days",
-    notes: "Generated with Buno AI. Please review line items and totals before sending.",
+    discount,
+    discountType,
+    amountPaid,
+    notes: "Generated with Buno AI. Please review details before sending.",
     items,
   };
 }

@@ -46,22 +46,38 @@ export async function POST(req: NextRequest) {
             data: {
               userId: user.id,
               name: trimmedName,
+              companyName: parsed.customerCompany?.trim() || null,
               email: parsed.customerEmail?.trim() || null,
+              phone: parsed.customerPhone?.trim() || null,
               address: parsed.customerAddress?.trim() || null,
             },
           });
 
-          // Publish customer.created event to Kafka message bus
-          await produceKafkaEvent(KAFKA_TOPICS.CUSTOMER_CREATED, customerRecord, customerRecord.id);
+          // Publish customer.created event asynchronously (non-blocking)
+          void produceKafkaEvent(KAFKA_TOPICS.CUSTOMER_CREATED, customerRecord, customerRecord.id).catch(() => {});
+        } else if (
+          (!customerRecord.email && parsed.customerEmail) ||
+          (!customerRecord.phone && parsed.customerPhone) ||
+          (!customerRecord.address && parsed.customerAddress)
+        ) {
+          customerRecord = await prisma.customer.update({
+            where: { id: customerRecord.id },
+            data: {
+              email: customerRecord.email || parsed.customerEmail?.trim() || null,
+              phone: customerRecord.phone || parsed.customerPhone?.trim() || null,
+              address: customerRecord.address || parsed.customerAddress?.trim() || null,
+              companyName: customerRecord.companyName || parsed.customerCompany?.trim() || null,
+            },
+          });
         }
       }
 
-      // Publish AI invoice generated event to Kafka
-      await produceKafkaEvent(KAFKA_TOPICS.AI_INVOICE_GENERATED, {
+      // Publish AI invoice generated event asynchronously (non-blocking)
+      void produceKafkaEvent(KAFKA_TOPICS.AI_INVOICE_GENERATED, {
         parsed,
         customer: customerRecord,
         userId: user.id,
-      });
+      }).catch(() => {});
 
       return NextResponse.json({
         success: true,

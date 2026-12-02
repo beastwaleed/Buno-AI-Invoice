@@ -1170,25 +1170,12 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
     }
 
     setAiLoading(true);
-    setAiProgress(18);
-    setAiStepMessage("Analyzing natural language specifications...");
+    setAiProgress(28);
+    setAiStepMessage("Extracting customer, items & amounts with AI...");
 
-    // Staged progress ticker to keep user informed and engaged
-    const stages = [
-      { progress: 38, message: "Extracting client deliverables & line items..." },
-      { progress: 64, message: "Structuring quantities, pricing & unit rates..." },
-      { progress: 86, message: "Validating tax calculations & financial arithmetic..." },
-      { progress: 95, message: "Composing structured invoice document..." },
-    ];
-
-    let currentStep = 0;
     const progressTimer = setInterval(() => {
-      if (currentStep < stages.length) {
-        setAiProgress(stages[currentStep].progress);
-        setAiStepMessage(stages[currentStep].message);
-        currentStep++;
-      }
-    }, 700);
+      setAiProgress((prev) => (prev < 86 ? Math.min(86, prev + 14) : prev));
+    }, 350);
 
     try {
       const res = await fetch("/api/ai", {
@@ -1205,14 +1192,16 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
 
       if (result.success && result.data) {
         setAiProgress(100);
-        setAiStepMessage("Invoice synthesized successfully!");
+        setAiStepMessage("Invoice ready!");
 
         const parsed = result.data;
 
         // Auto customer creation or selection
-        let matchedCust = result.customer || customers.find(
-          (c) => c.name.toLowerCase() === (parsed.customerName || "").toLowerCase()
-        );
+        let matchedCust =
+          result.customer ||
+          customers.find(
+            (c) => c.name.toLowerCase() === (parsed.customerName || "").toLowerCase()
+          );
 
         if (result.customer) {
           matchedCust = result.customer;
@@ -1227,53 +1216,101 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
           matchedCust = {
             id: "",
             name: parsed.customerName,
+            companyName: parsed.customerCompany || "",
             email: parsed.customerEmail || "",
+            phone: parsed.customerPhone || "",
             address: parsed.customerAddress || "",
           };
         }
 
-        const newItems: InvoiceItemData[] = (parsed.items || []).map(
-          (item: any, i: number) => ({
-            description: item.description,
-            quantity: item.quantity || 1,
-            unit: item.unit || "unit",
-            unitPrice: item.unitPrice || 0,
-            discount: 0,
-            taxRate: parsed.taxRate || 0,
-            lineTotal: (item.quantity || 1) * (item.unitPrice || 0),
-            sortOrder: i + 1,
-          })
+        const parsedTaxRate = typeof parsed.taxRate === "number" ? parsed.taxRate : invoice.taxRate;
+
+        const parsedItems: InvoiceItemData[] = (parsed.items || []).map(
+          (item: any, i: number) => {
+            const draftItem: InvoiceItemData = {
+              description: item.description || "Service Item",
+              quantity: Number(item.quantity) > 0 ? Number(item.quantity) : 1,
+              unit: item.unit || "unit",
+              unitPrice: Number(item.unitPrice) >= 0 ? Number(item.unitPrice) : 0,
+              discount: 0,
+              taxRate: parsedTaxRate,
+              lineTotal: 0,
+              sortOrder: i + 1,
+            };
+            draftItem.lineTotal = calculateLineTotal(draftItem);
+            return draftItem;
+          }
         );
 
-        const newTaxRate = parsed.taxRate || invoice.taxRate;
-        const newDiscount = parsed.discount || invoice.discount;
+        // Single atomic state update so no fields or totals are overwritten
+        setInvoice((prev) => {
+          const nextItems = parsedItems.length > 0 ? parsedItems : prev.items;
+          const nextDiscount =
+            typeof parsed.discount === "number" && parsed.discount > 0
+              ? parsed.discount
+              : prev.discount;
+          const nextDiscountType =
+            parsed.discount > 0 && parsed.discountType
+              ? parsed.discountType
+              : prev.discountType;
+          const nextTaxRate =
+            typeof parsed.taxRate === "number" && parsed.taxRate > 0
+              ? parsed.taxRate
+              : prev.taxRate;
+          const nextAmountPaid =
+            typeof parsed.amountPaid === "number" && parsed.amountPaid > 0
+              ? parsed.amountPaid
+              : prev.amountPaid;
 
-        setInvoice((prev) => ({
-          ...prev,
-          currency: parsed.currency || prev.currency,
-          taxRate: newTaxRate,
-          discount: newDiscount,
-          customer: matchedCust || prev.customer,
-          customerId: matchedCust?.id || prev.customerId,
-          notes: parsed.notes || prev.notes,
-          paymentTerms: parsed.paymentTerms || prev.paymentTerms,
-        }));
+          const totals = calculateInvoiceTotals(
+            nextItems,
+            nextDiscount,
+            nextDiscountType,
+            nextTaxRate,
+            nextAmountPaid
+          );
 
-        recalculate(newItems, newDiscount, invoice.discountType, newTaxRate, invoice.amountPaid);
+          const nextStatus =
+            nextAmountPaid > 0 && totals.balanceDue <= 0
+              ? "paid"
+              : nextAmountPaid > 0
+              ? "partially_paid"
+              : prev.status;
 
-        setTimeout(() => {
-          toast.success("AI generated invoice details! Review before saving.");
-          setAiModalOpen(false);
-          setAiPrompt("");
-          setAiLoading(false);
-          setAiProgress(0);
-        }, 500);
+          return {
+            ...prev,
+            currency: parsed.currency || prev.currency,
+            invoiceNumber: parsed.invoiceNumber || prev.invoiceNumber,
+            invoiceDate: parsed.invoiceDate || prev.invoiceDate,
+            dueDate: parsed.dueDate || prev.dueDate,
+            paymentTerms: parsed.paymentTerms || prev.paymentTerms,
+            taxRate: nextTaxRate,
+            discount: nextDiscount,
+            discountType: nextDiscountType,
+            amountPaid: nextAmountPaid,
+            status: nextStatus,
+            customer: matchedCust || prev.customer,
+            customerId: matchedCust?.id || prev.customerId,
+            notes: parsed.notes || prev.notes,
+            items: nextItems,
+            subtotal: totals.subtotal,
+            taxTotal: totals.taxTotal,
+            total: totals.grandTotal,
+            balanceDue: totals.balanceDue,
+          };
+        });
+
+        toast.success("AI extracted invoice details! Review before saving.");
+        setAiModalOpen(false);
+        setAiPrompt("");
+        setAiLoading(false);
+        setAiProgress(0);
       } else {
-        toast.error("Could not parse invoice prompt.");
+        toast.error(result.error || "Could not parse invoice prompt.");
         setAiLoading(false);
         setAiProgress(0);
       }
-    } catch (e) {
+    } catch {
       clearInterval(progressTimer);
       toast.error("AI service error.");
       setAiLoading(false);
