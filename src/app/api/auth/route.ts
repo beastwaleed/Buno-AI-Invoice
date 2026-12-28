@@ -6,6 +6,7 @@ import {
   setSessionCookie,
   clearSessionCookie,
   getCurrentUser,
+  isAdminUser,
   createResetToken,
   verifyResetToken,
 } from "@/lib/auth";
@@ -73,7 +74,8 @@ export async function POST(req: NextRequest) {
       await setSessionCookie(user.id);
       return NextResponse.json({
         success: true,
-        user: { id: user.id, name: user.name, email: user.email },
+        isAdmin: isAdminUser(user),
+        user: { id: user.id, name: user.name, email: user.email, role: user.role },
       });
     }
 

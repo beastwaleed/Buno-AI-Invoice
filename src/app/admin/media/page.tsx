@@ -40,9 +40,38 @@ export default function AdminMediaPage() {
     alert("URL copied");
   };
 
+  const [uploading, setUploading] = useState(false);
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    setUploading(true);
+    for (const file of files) {
+      const formData = new FormData();
+      formData.append("file", file);
+      await fetch("/api/upload", { method: "POST", body: formData });
+    }
+    setUploading(false);
+    e.target.value = "";
+    load();
+  };
+
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-[#202124]">Media library</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-[#202124]">Media library</h1>
+        <label className="px-4 py-2 bg-[#4468E8] text-white rounded-lg text-sm cursor-pointer">
+          {uploading ? "Uploading..." : "Upload images"}
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={handleUpload}
+            className="hidden"
+            disabled={uploading}
+          />
+        </label>
+      </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
         {assets.map((a) => (
           <div key={a.id} className="bg-white rounded-2xl border border-[#E8E8E5] p-2">

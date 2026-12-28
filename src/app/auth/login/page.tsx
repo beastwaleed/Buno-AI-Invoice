@@ -27,7 +27,11 @@ export default function LoginPage() {
       const data = await res.json();
       if (data.success) {
         toast.success("Welcome back!", { id: tId });
-        router.push("/dashboard");
+        if (data.isAdmin) {
+          router.push("/admin");
+        } else {
+          router.push("/dashboard");
+        }
         router.refresh();
       } else {
         toast.error(data.error || "Invalid email or password", { id: tId });

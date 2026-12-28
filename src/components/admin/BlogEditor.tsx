@@ -8,6 +8,17 @@ interface BlogEditorProps {
   id?: string;
 }
 
+function parseGallery(value: any): string[] {
+  if (!value) return [];
+  if (Array.isArray(value)) return value;
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export function BlogEditor({ initial, id }: BlogEditorProps) {
   const router = useRouter();
   const [title, setTitle] = useState(initial?.title || "");
@@ -16,6 +27,7 @@ export function BlogEditor({ initial, id }: BlogEditorProps) {
   const [content, setContent] = useState(initial?.content || "");
   const [featuredImage, setFeaturedImage] = useState(initial?.featuredImage || "");
   const [imageAlt, setImageAlt] = useState(initial?.imageAlt || "");
+  const [gallery, setGallery] = useState<string[]>(parseGallery(initial?.gallery));
   const [categories, setCategories] = useState(initial?.categories || "");
   const [tags, setTags] = useState(initial?.tags || "");
   const [seoTitle, setSeoTitle] = useState(initial?.seoTitle || "");
@@ -23,6 +35,44 @@ export function BlogEditor({ initial, id }: BlogEditorProps) {
   const [canonicalUrl, setCanonicalUrl] = useState(initial?.canonicalUrl || "");
   const [status, setStatus] = useState(initial?.status || "draft");
   const [saving, setSaving] = useState(false);
+  const [uploadingFeatured, setUploadingFeatured] = useState(false);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
+
+  const uploadFile = async (file: File): Promise<string | null> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await fetch("/api/upload", { method: "POST", body: formData });
+    const data = await res.json();
+    if (data.success) return data.url as string;
+    alert(data.error || "Upload failed");
+    return null;
+  };
+
+  const handleFeaturedUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingFeatured(true);
+    const url = await uploadFile(file);
+    if (url) setFeaturedImage(url);
+    setUploadingFeatured(false);
+    e.target.value = "";
+  };
+
+  const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    setUploadingGallery(true);
+    for (const file of files) {
+      const url = await uploadFile(file);
+      if (url) setGallery((prev) => [...prev, url]);
+    }
+    setUploadingGallery(false);
+    e.target.value = "";
+  };
+
+  const removeGalleryImage = (url: string) => {
+    setGallery((prev) => prev.filter((u) => u !== url));
+  };
 
   const save = async () => {
     setSaving(true);
@@ -33,6 +83,7 @@ export function BlogEditor({ initial, id }: BlogEditorProps) {
       content,
       featuredImage: featuredImage || null,
       imageAlt: imageAlt || null,
+      gallery,
       categories: categories || null,
       tags: tags || null,
       seoTitle: seoTitle || null,
@@ -85,18 +136,86 @@ export function BlogEditor({ initial, id }: BlogEditorProps) {
         className="w-full px-3 py-2 border border-[#E8E8E5] rounded-lg text-sm font-mono"
         rows={16}
       />
-      <input
-        value={featuredImage}
-        onChange={(e) => setFeaturedImage(e.target.value)}
-        placeholder="Featured image URL"
-        className="w-full px-3 py-2 border border-[#E8E8E5] rounded-lg text-sm"
-      />
+
+      {/* Featured image */}
+      <div className="space-y-2">
+        <label className="block text-sm font-medium text-[#202124]">
+          Featured image
+        </label>
+        <div className="flex gap-2">
+          <input
+            value={featuredImage}
+            onChange={(e) => setFeaturedImage(e.target.value)}
+            placeholder="Featured image URL"
+            className="flex-1 px-3 py-2 border border-[#E8E8E5] rounded-lg text-sm"
+          />
+          <label className="px-4 py-2 bg-[#4468E8] text-white rounded-lg text-sm cursor-pointer">
+            {uploadingFeatured ? "Uploading..." : "Upload"}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleFeaturedUpload}
+              className="hidden"
+              disabled={uploadingFeatured}
+            />
+          </label>
+        </div>
+        {featuredImage && (
+          <img
+            src={featuredImage}
+            alt={imageAlt || "Featured image"}
+            className="w-full max-h-48 object-cover rounded-lg border border-[#E8E8E5]"
+          />
+        )}
+      </div>
+
       <input
         value={imageAlt}
         onChange={(e) => setImageAlt(e.target.value)}
         placeholder="Image alt text"
         className="w-full px-3 py-2 border border-[#E8E8E5] rounded-lg text-sm"
       />
+
+      {/* Gallery */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <label className="block text-sm font-medium text-[#202124]">
+            Gallery images
+          </label>
+          <label className="px-4 py-2 bg-[#4468E8] text-white rounded-lg text-sm cursor-pointer">
+            {uploadingGallery ? "Uploading..." : "Upload images"}
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleGalleryUpload}
+              className="hidden"
+              disabled={uploadingGallery}
+            />
+          </label>
+        </div>
+        {gallery.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {gallery.map((url) => (
+              <div key={url} className="relative">
+                <img
+                  src={url}
+                  alt=""
+                  className="w-full h-24 object-cover rounded-lg border border-[#E8E8E5]"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeGalleryImage(url)}
+                  className="absolute top-1 right-1 bg-red-600 text-white text-xs px-2 py-0.5 rounded"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       <input
         value={categories}
         onChange={(e) => setCategories(e.target.value)}
