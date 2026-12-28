@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { hashPassword, verifyPassword, setSessionCookie, clearSessionCookie, getCurrentUser } from "@/lib/auth";
+import {
+  hashPassword,
+  verifyPassword,
+  setSessionCookie,
+  clearSessionCookie,
+  getCurrentUser,
+  createResetToken,
+  verifyResetToken,
+} from "@/lib/auth";
+import { isEmailConfigured, sendPasswordResetEmail } from "@/lib/email";
 
 export async function GET() {
   try {
@@ -115,54 +124,72 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Step 1 of Forgot Password: Verify email exists
+    // Step 1 of Forgot Password: Send a reset link by email
     if (action === "forgot-password-check") {
-      if (!email) {
+      if (!email || typeof email !== "string") {
         return NextResponse.json({ error: "Email is required" }, { status: 400 });
+      }
+
+      if (!isEmailConfigured()) {
+        return NextResponse.json(
+          { error: "Password reset by email is not available right now." },
+          { status: 503 }
+        );
       }
 
       const user = await prisma.user.findUnique({
         where: { email: email.toLowerCase().trim() },
-        select: { id: true, name: true, email: true },
       });
 
-      if (!user) {
-        return NextResponse.json(
-          { error: "No account found with this email address. Please check and try again." },
-          { status: 404 }
-        );
+      // Always answer the same way so nobody can check which emails exist.
+      if (user) {
+        const token = createResetToken(user.id, user.passwordHash);
+        const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin).replace(/\/+$/, "");
+        const resetUrl = `${baseUrl}/auth/forgot-password?token=${encodeURIComponent(token)}`;
+        try {
+          await sendPasswordResetEmail({
+            to: user.email,
+            name: user.name,
+            resetUrl,
+          });
+        } catch (err) {
+          console.error("Password reset email failed:", err);
+        }
       }
 
       return NextResponse.json({
         success: true,
-        name: user.name,
-        email: user.email,
+        message: "If that email is registered, a reset link is on its way.",
       });
     }
 
-    // Step 2 of Forgot Password: Set new password
+    // Step 2 of Forgot Password: Set new password with a valid emailed token
     if (action === "reset-password") {
-      const { newPassword } = body;
-      if (!email || !newPassword) {
+      const { token, newPassword } = body;
+      if (!token || typeof token !== "string" || !newPassword) {
         return NextResponse.json(
-          { error: "Email and new password are required" },
+          { error: "Reset token and new password are required" },
           { status: 400 }
         );
       }
 
-      if (newPassword.length < 6) {
+      if (typeof newPassword !== "string" || newPassword.length < 6) {
         return NextResponse.json(
           { error: "Password must be at least 6 characters long" },
           { status: 400 }
         );
       }
 
-      const user = await prisma.user.findUnique({
-        where: { email: email.toLowerCase().trim() },
-      });
+      const userId = token.split(".")[0];
+      const user = userId
+        ? await prisma.user.findUnique({ where: { id: userId } })
+        : null;
 
-      if (!user) {
-        return NextResponse.json({ error: "Account not found" }, { status: 404 });
+      if (!user || !verifyResetToken(token, user.id, user.passwordHash)) {
+        return NextResponse.json(
+          { error: "This reset link is invalid or has expired. Please request a new one." },
+          { status: 400 }
+        );
       }
 
       const passwordHash = await hashPassword(newPassword);

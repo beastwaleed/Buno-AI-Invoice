@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import NextTopLoader from "nextjs-toploader";
 import { QueryProvider } from "@/providers/QueryProvider";
 import { MobileToaster } from "@/components/ui/MobileToaster";
+import { getSiteUrl } from "@/lib/site";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -12,9 +13,24 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Buno — Premium AI Invoice Generator SaaS",
+  metadataBase: new URL(getSiteUrl()),
+  title: "Buno — Free Invoice Generator & PDF Tools",
   description:
-    "Design, customize, manage, and export studio-quality invoices in seconds. Powered by real database persistence and Buno AI.",
+    "Create professional invoices free. 12 templates, multi-currency totals, PDF export, plus free PDF tools like merge, unlock, edit and image to PDF.",
+  applicationName: "Buno",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true },
+  },
+  openGraph: {
+    type: "website",
+    siteName: "Buno",
+    title: "Buno — Free Invoice Generator & PDF Tools",
+    description:
+      "Create professional invoices free. 12 templates, multi-currency totals, PDF export, plus free PDF tools.",
+    url: "/",
+  },
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },

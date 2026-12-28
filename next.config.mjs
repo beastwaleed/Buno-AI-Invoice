@@ -1,6 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  output: "standalone",
+  experimental: {
+    outputFileTracingIncludes: {
+      "/**": ["./node_modules/.prisma/client/**/*"],
+    },
+  },
   images: {
     domains: ["images.unsplash.com", "lh3.googleusercontent.com"],
   },

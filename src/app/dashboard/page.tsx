@@ -1,4 +1,5 @@
 import React from "react";
+import type { Metadata } from "next";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
@@ -25,6 +26,11 @@ import { DashboardCurrencySwitcher } from "@/components/dashboard/DashboardCurre
 
 export const dynamic = "force-dynamic";
 
+
+export const metadata: Metadata = {
+  title: "Dashboard | Buno",
+  robots: { index: false, follow: false },
+};
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) {

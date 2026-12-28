@@ -18,11 +18,97 @@ const UnlockPdfClient = dynamic(
 );
 
 export const metadata: Metadata = {
-  title: "PDF Password Remover & Unlocker Free | Buno PDF Tools",
+  title: "PDF Password Remover Free | Unlock PDF Online | Buno",
   description:
-    "Permanently unlock password-protected PDFs and remove printing, copying, and editing restrictions with 100% in-browser privacy.",
+    "Remove passwords and restrictions from PDF files for free. Unlock PDFs in your browser. No upload, no sign-up, no watermarks.",
+  keywords: [
+    "pdf password remover",
+    "unlock pdf",
+    "remove pdf password",
+    "pdf unlocker free",
+    "remove pdf restrictions",
+    "decrypt pdf",
+  ],
+  alternates: { canonical: "/tools/pdf-password-remover" },
+  openGraph: {
+    title: "PDF Password Remover Free | Buno",
+    description:
+      "Unlock password-protected PDFs and remove print, copy and edit restrictions. 100% in-browser.",
+    url: "/tools/pdf-password-remover",
+    type: "website",
+  },
 };
 
 export default function UnlockPdfPage() {
-  return <UnlockPdfClient />;
+  return (
+    <>
+      <UnlockPdfClient />
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-8 text-[#202124]">
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
+          How to remove a password from a PDF for free
+        </h2>
+        <p className="text-sm sm:text-base text-[#5F6368] leading-relaxed">
+          A PDF password can stop you from opening, printing, copying, or editing a
+          file. The PDF Password Remover from Buno removes both kinds of protection.
+          It removes the open password that blocks viewing, and it removes the
+          permission password that blocks printing, copying, and editing. Everything
+          happens in your browser. Your file is not uploaded to any server.
+        </p>
+        <h3 className="text-xl font-semibold">Two kinds of PDF protection</h3>
+        <ul className="list-disc pl-5 space-y-2 text-sm text-[#5F6368]">
+          <li>
+            <strong>Open password:</strong> you must enter a password before the PDF
+            opens.
+          </li>
+          <li>
+            <strong>Permission password:</strong> the PDF opens, but you cannot print,
+            copy text, or edit it.
+          </li>
+        </ul>
+        <h3 className="text-xl font-semibold">Steps to unlock a PDF</h3>
+        <ol className="list-decimal pl-5 space-y-2 text-sm text-[#5F6368]">
+          <li>Open the PDF password remover on this page.</li>
+          <li>Choose the locked PDF file from your device.</li>
+          <li>If the file has an open password, enter it when asked.</li>
+          <li>Click unlock. The tool creates a new PDF without the password.</li>
+          <li>Download the unlocked PDF.</li>
+        </ol>
+        <h3 className="text-xl font-semibold">When to use a PDF unlocker</h3>
+        <ul className="list-disc pl-5 space-y-2 text-sm text-[#5F6368]">
+          <li>You forgot the password on your own PDF.</li>
+          <li>You need to print a PDF that blocks printing.</li>
+          <li>You need to copy text from a locked PDF.</li>
+          <li>You want to edit a PDF that blocks editing.</li>
+        </ul>
+        <h3 className="text-xl font-semibold">Privacy and safety</h3>
+        <p className="text-sm sm:text-base text-[#5F6368] leading-relaxed">
+          Many online unlock tools ask you to upload your file. That is risky for
+          private documents. Buno unlocks PDFs locally in your browser. Your file
+          never leaves your device.
+        </p>
+        <h3 className="text-xl font-semibold">Frequently asked questions</h3>
+        <div className="space-y-4">
+          <div>
+            <p className="font-semibold text-sm">Can I unlock a PDF without the password?</p>
+            <p className="text-sm text-[#5F6368]">
+              No. You must know the open password to remove it. The tool removes the
+              password after you enter it.
+            </p>
+          </div>
+          <div>
+            <p className="font-semibold text-sm">Does unlocking change the PDF content?</p>
+            <p className="text-sm text-[#5F6368]">
+              No. Only the protection is removed. The pages stay the same.
+            </p>
+          </div>
+          <div>
+            <p className="font-semibold text-sm">Is the unlocked PDF watermarked?</p>
+            <p className="text-sm text-[#5F6368]">
+              No. The output has no watermark.
+            </p>
+          </div>
+        </div>
+      </section>
+    </>
+  );
 }

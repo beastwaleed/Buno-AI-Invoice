@@ -301,7 +301,7 @@ export const LandingPageClient: React.FC = () => {
 
           <nav className="hidden md:flex items-center gap-7 text-xs font-medium text-[#64748B]">
             <a href="#templates" className="hover:text-[#0F172A] transition-colors">
-              Templates (9)
+              Templates (12)
             </a>
             <a href="#pdf-tools" className="hover:text-[#0F172A] transition-colors flex items-center gap-1">
               <span>PDF Tools</span>
@@ -309,20 +309,8 @@ export const LandingPageClient: React.FC = () => {
                 New
               </span>
             </a>
-            <a href="#architecture" className="hover:text-[#0F172A] transition-colors">
-              Architecture
-            </a>
             <a href="#voice-ai" className="hover:text-[#0F172A] transition-colors">
               Voice Intelligence
-            </a>
-            <a
-              href="https://github.com/beastwaleed/Buno-AI-Invoice"
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-1.5 hover:text-[#0F172A] transition-colors"
-            >
-              <Code2 className="w-3.5 h-3.5" />
-              <span>GitHub</span>
             </a>
           </nav>
 
@@ -364,7 +352,7 @@ export const LandingPageClient: React.FC = () => {
               >
                 <span>Bespoke Templates</span>
                 <span className="text-[10px] font-mono text-[#64748B] bg-[#F1F3F5] px-2 py-0.5 rounded border border-[#E2E8F0]">
-                  9 Systems
+                  12 Systems
                 </span>
               </a>
               <Link
@@ -378,29 +366,11 @@ export const LandingPageClient: React.FC = () => {
                 </span>
               </Link>
               <a
-                href="#architecture"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2.5 rounded-lg hover:bg-white hover:text-[#0F172A] transition-colors"
-              >
-                Production Integrity & Math
-              </a>
-              <a
                 href="#voice-ai"
                 onClick={() => setMobileMenuOpen(false)}
                 className="px-3 py-2.5 rounded-lg hover:bg-white hover:text-[#0F172A] transition-colors"
               >
                 Multilingual Voice AI
-              </a>
-              <a
-                href="https://github.com/beastwaleed/Buno-AI-Invoice"
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2.5 rounded-lg hover:bg-white hover:text-[#0F172A] transition-colors flex items-center gap-2"
-              >
-                <Code2 className="w-4 h-4" />
-                <span>GitHub Repository</span>
-                <ExternalLink className="w-3.5 h-3.5 text-[#94A3B8] ml-auto" />
               </a>
             </div>
 
@@ -429,8 +399,8 @@ export const LandingPageClient: React.FC = () => {
         {/* Subtle Status Pill */}
         <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1 rounded-full bg-white border border-[#E2E8F0] shadow-2xs text-[11px] sm:text-xs font-mono text-[#334155] max-w-full">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-          <span className="sm:hidden truncate">Production Ready · 9 Systems · Open Source</span>
-          <span className="hidden sm:inline">Production Ready · 9 Typographic Systems · Open Source</span>
+          <span className="sm:hidden truncate">Production Ready · 12 Systems · Open Source</span>
+          <span className="hidden sm:inline">Production Ready · 12 Typographic Systems · Open Source</span>
         </div>
 
         {/* Main Value Headline */}
@@ -440,7 +410,7 @@ export const LandingPageClient: React.FC = () => {
             <span className="text-[#334155]">precision & speed.</span>
           </h1>
           <p className="text-sm sm:text-lg text-[#64748B] max-w-2xl mx-auto leading-relaxed px-1">
-            Deterministic multi-currency calculations, multilingual voice input, and 9 production typographic templates. Free, open source, and built with zero subscription paywalls.
+            Deterministic multi-currency calculations, multilingual voice input, and 12 production typographic templates. Free, open source, and built with zero subscription paywalls.
           </p>
         </div>
 
@@ -458,7 +428,7 @@ export const LandingPageClient: React.FC = () => {
             className="w-full sm:w-auto px-6 py-3.5 text-sm font-semibold text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-xl shadow-2xs transition-all flex items-center justify-center gap-2"
           >
             <Layers className="w-4 h-4 text-[#64748B]" />
-            <span>Explore 9 Templates</span>
+            <span>Explore 12 Templates</span>
           </a>
         </div>
 
@@ -654,7 +624,7 @@ export const LandingPageClient: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. Complete 9 Typographic Templates Showcase Section */}
+      {/* 4. Complete 12 Typographic Templates Showcase Section */}
       <section id="templates" className="py-20 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-10 sm:space-y-12 w-full min-w-0 overflow-x-clip">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#E8E8E5] pb-8 w-full min-w-0">
           <div className="space-y-3 max-w-2xl min-w-0">
@@ -662,7 +632,7 @@ export const LandingPageClient: React.FC = () => {
               Typographic Systems
             </span>
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[#0F172A] break-words">
-              9 Bespoke Invoice Templates.
+              12 Bespoke Invoice Templates.
             </h2>
             <p className="text-sm text-[#64748B] leading-relaxed">
               Every template is built with deterministic CSS grids, distinct typographic hierarchies, and print-ready stylesheets. Zero cookie-cutter designs.
@@ -694,7 +664,7 @@ export const LandingPageClient: React.FC = () => {
           </div>
         </div>
 
-        {/* 11 Templates Grid with Live Scaled Miniatures */}
+        {/* 12 Templates Grid with Live Scaled Miniatures */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full min-w-0">
           {filteredTemplates.map((tpl) => (
             <div
@@ -775,103 +745,6 @@ export const LandingPageClient: React.FC = () => {
               </div>
             </div>
           ))}
-        </div>
-      </section>
-
-      {/* 5. Production Architecture & Engineering Section (Substance over AI Slop) */}
-      <section id="architecture" className="py-24 bg-white border-y border-[#E8E8E5]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-          <div className="max-w-3xl space-y-3">
-            <span className="text-xs font-mono font-semibold text-[#475569] uppercase tracking-wider">
-              Engineering & Reliability
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A]">
-              Built for production integrity.
-            </h2>
-            <p className="text-sm text-[#64748B] leading-relaxed">
-              Invoicing is legal financial communication. Buno is architected for deterministic mathematical precision, regional currency compliance, and instant client export.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {/* Feature 1 */}
-            <div className="p-6 rounded-2xl bg-[#FAFAF8] border border-[#E2E8F0] space-y-3">
-              <div className="w-9 h-9 rounded-lg bg-white border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shadow-2xs">
-                <Zap className="w-4 h-4" />
-              </div>
-              <h3 className="text-base font-semibold text-[#0F172A]">
-                Deterministic Financial Math
-              </h3>
-              <p className="text-xs text-[#64748B] leading-relaxed">
-                Zero floating-point rounding errors or AI guesses. Subtotals, tiered sales taxes, percentage discounts, and balance due execute with strict 2-decimal rounded precision arithmetic.
-              </p>
-            </div>
-
-            {/* Feature 2 */}
-            <div className="p-6 rounded-2xl bg-[#FAFAF8] border border-[#E2E8F0] space-y-3">
-              <div className="w-9 h-9 rounded-lg bg-white border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shadow-2xs">
-                <Mic className="w-4 h-4 text-blue-600" />
-              </div>
-              <h3 className="text-base font-semibold text-[#0F172A]">
-                Multilingual Voice AI Assistant
-              </h3>
-              <p className="text-xs text-[#64748B] leading-relaxed">
-                Speak naturally in Roman Urdu, Hindi, Arabic, or English. Gemini 1.5 extracts client names, quantities, unit prices, and regional terms like &quot;lakh&quot; or &quot;hazar&quot; into structured JSON.
-              </p>
-            </div>
-
-            {/* Feature 3 */}
-            <div className="p-6 rounded-2xl bg-[#FAFAF8] border border-[#E2E8F0] space-y-3">
-              <div className="w-9 h-9 rounded-lg bg-white border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shadow-2xs">
-                <Globe className="w-4 h-4 text-emerald-600" />
-              </div>
-              <h3 className="text-base font-semibold text-[#0F172A]">
-                Universal Multi-Currency System
-              </h3>
-              <p className="text-xs text-[#64748B] leading-relaxed">
-                Full native currency handling for PKR (Rs), INR (₹), USD ($), EUR (€), AED, GBP (£), and SAR. Business profile currency settings automatically sync across your financial analytics dashboard.
-              </p>
-            </div>
-
-            {/* Feature 4 */}
-            <div className="p-6 rounded-2xl bg-[#FAFAF8] border border-[#E2E8F0] space-y-3">
-              <div className="w-9 h-9 rounded-lg bg-white border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shadow-2xs">
-                <Crop className="w-4 h-4 text-purple-600" />
-              </div>
-              <h3 className="text-base font-semibold text-[#0F172A]">
-                Aspect-Locked Logo Cropper
-              </h3>
-              <p className="text-xs text-[#64748B] leading-relaxed">
-                Upload your company logo and crop with interactive locked aspect ratios (1:1 Square, 4:3 Document, 16:9 Banner) to ensure your brand mark never stretches or distorts on client invoices.
-              </p>
-            </div>
-
-            {/* Feature 5 */}
-            <div className="p-6 rounded-2xl bg-[#FAFAF8] border border-[#E2E8F0] space-y-3">
-              <div className="w-9 h-9 rounded-lg bg-white border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shadow-2xs">
-                <Download className="w-4 h-4" />
-              </div>
-              <h3 className="text-base font-semibold text-[#0F172A]">
-                Vector PDF & Quad-Format Export
-              </h3>
-              <p className="text-xs text-[#64748B] leading-relaxed">
-                Export vector A4 PDFs via headless Chromium, 2.5x high-definition PNGs for mobile WhatsApp sharing, compact JPEG, or native browser print stylesheets with zero layout clipping.
-              </p>
-            </div>
-
-            {/* Feature 6 */}
-            <div className="p-6 rounded-2xl bg-[#FAFAF8] border border-[#E2E8F0] space-y-3">
-              <div className="w-9 h-9 rounded-lg bg-white border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shadow-2xs">
-                <Database className="w-4 h-4 text-amber-600" />
-              </div>
-              <h3 className="text-base font-semibold text-[#0F172A]">
-                Relational Database Persistence
-              </h3>
-              <p className="text-xs text-[#64748B] leading-relaxed">
-                PostgreSQL and Prisma ORM back every record. Invoices, customer directory, business profiles, and payment histories are permanently indexed and safely stored with account password recovery.
-              </p>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -1158,8 +1031,8 @@ export const LandingPageClient: React.FC = () => {
               <p className="text-xs text-[#64748B] mt-1">Transaction or export fees</p>
             </div>
             <div className="p-4 rounded-xl bg-[#FAFAF8] border border-[#E2E8F0]">
-              <span className="text-xl font-bold text-[#0F172A]">100%</span>
-              <p className="text-xs text-[#64748B] mt-1">MIT open source code</p>
+              <span className="text-xl font-bold text-[#0F172A]">0</span>
+              <p className="text-xs text-[#64748B] mt-1">Watermarks on exports</p>
             </div>
           </div>
 
@@ -1171,15 +1044,6 @@ export const LandingPageClient: React.FC = () => {
               <span>Start Invoicing Now</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
-            <a
-              href="https://github.com/beastwaleed/Buno-AI-Invoice"
-              target="_blank"
-              rel="noreferrer"
-              className="w-full sm:w-auto px-6 py-3.5 text-sm font-semibold text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-xl shadow-2xs transition-all flex items-center justify-center gap-2"
-            >
-              <Code2 className="w-4 h-4 text-[#64748B]" />
-              <span>View Source on GitHub</span>
-            </a>
           </div>
         </div>
       </section>
@@ -1193,9 +1057,6 @@ export const LandingPageClient: React.FC = () => {
             </div>
             <p className="text-xs text-[#64748B] leading-relaxed">
               Precision invoicing SaaS built for modern independent founders, studios, and agencies.
-            </p>
-            <p className="font-mono text-[11px] text-[#94A3B8]">
-              Released under the MIT License.
             </p>
           </div>
 
@@ -1211,7 +1072,7 @@ export const LandingPageClient: React.FC = () => {
               </li>
               <li>
                 <a href="#templates" className="hover:text-[#0F172A] transition-colors">
-                  9 Design Templates
+                  12 Design Templates
                 </a>
               </li>
               <li>
@@ -1260,42 +1121,6 @@ export const LandingPageClient: React.FC = () => {
             </ul>
           </div>
 
-          <div className="space-y-2.5">
-            <h4 className="font-semibold text-[#0F172A] text-xs uppercase tracking-wider">
-              Architecture & Stack
-            </h4>
-            <ul className="space-y-1.5">
-              <li>Next.js 14 (App Router)</li>
-              <li>TypeScript & Tailwind CSS</li>
-              <li>Google Gemini 1.5 + Web Speech</li>
-              <li>PostgreSQL & Prisma ORM</li>
-              <li>Headless Chromium Vector PDF</li>
-            </ul>
-          </div>
-
-          <div className="space-y-2.5">
-            <h4 className="font-semibold text-[#0F172A] text-xs uppercase tracking-wider">
-              Deployment
-            </h4>
-            <ul className="space-y-1.5">
-              <li>
-                <a
-                  href="https://github.com/beastwaleed/Buno-AI-Invoice"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-1 hover:text-[#0F172A] transition-colors"
-                >
-                  <span>GitHub Repository</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </li>
-              <li>Production: Vercel Edge</li>
-              <li className="flex items-center gap-1.5 text-emerald-600 font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span>All systems operational</span>
-              </li>
-            </ul>
-          </div>
         </div>
 
         <div className="max-w-7xl mx-auto pt-8 mt-8 border-t border-[#E8E8E5] flex flex-col sm:flex-row items-center justify-between gap-4 text-[#94A3B8]">

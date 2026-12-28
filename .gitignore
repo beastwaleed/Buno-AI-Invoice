@@ -36,6 +36,10 @@ yarn-error.log*
 Thumbs.db
 *.tsbuildinfo
 
+# Deploy artifacts
+/deploy-buno/
+/buno-deploy.zip
+
 # Carousel Assets & Exports
 *.pdf
 /public/carousel-assets/

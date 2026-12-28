@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -17,18 +17,30 @@ import {
 } from "lucide-react";
 import { BunoLogo } from "@/components/ui/BunoLogo";
 
+type Step = "request" | "sent" | "reset" | "done";
+
 export default function ForgotPasswordPage() {
   const router = useRouter();
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<Step>("request");
   const [email, setEmail] = useState("");
-  const [userName, setUserName] = useState("");
+  const [token, setToken] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Step 1: Verify Email
-  const handleVerifyEmail = async (e: React.FormEvent) => {
+  // A reset link opens this page with ?token=...
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const t = params.get("token");
+    if (t) {
+      setToken(t);
+      setStep("reset");
+    }
+  }, []);
+
+  // Step 1: Request reset email
+  const handleRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) {
       toast.error("Please enter your email address");
@@ -36,7 +48,7 @@ export default function ForgotPasswordPage() {
     }
 
     setIsLoading(true);
-    const toastId = toast.loading("Checking registered account...");
+    const toastId = toast.loading("Sending reset link...");
 
     try {
       const res = await fetch("/api/auth", {
@@ -50,24 +62,23 @@ export default function ForgotPasswordPage() {
 
       const data = await res.json();
       if (data.success) {
-        setUserName(data.name || "User");
-        setStep(2);
-        toast.success(`Account found for ${data.name}! Set your new password.`, {
-          id: toastId,
-        });
+        setStep("sent");
+        toast.success("Check your inbox for the reset link.", { id: toastId });
       } else {
-        toast.error(data.error || "No account found with this email", {
+        toast.error(data.error || "Could not send reset email", {
           id: toastId,
         });
       }
     } catch {
-      toast.error("Failed to verify email. Please try again.", { id: toastId });
+      toast.error("Failed to send reset email. Please try again.", {
+        id: toastId,
+      });
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Step 2: Reset Password
+  // Step 2: Set new password using the emailed token
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -90,20 +101,20 @@ export default function ForgotPasswordPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "reset-password",
-          email: email.trim(),
+          token,
           newPassword,
         }),
       });
 
       const data = await res.json();
       if (data.success) {
-        setStep(3);
+        setStep("done");
         toast.success("Password reset successfully!", { id: toastId });
       } else {
         toast.error(data.error || "Failed to reset password", { id: toastId });
       }
     } catch {
-      toast.error("An error occurred while resetting password.", {
+      toast.error("An error occurred while resetting your password.", {
         id: toastId,
       });
     } finally {
@@ -120,26 +131,29 @@ export default function ForgotPasswordPage() {
             <BunoLogo size="lg" />
           </Link>
           <h1 className="text-xl font-serif font-bold text-[#202124]">
-            {step === 3
+            {step === "done"
               ? "Password Reset Complete"
-              : step === 2
-              ? `Reset Password for ${userName}`
+              : step === "sent"
+              ? "Check your email"
+              : step === "reset"
+              ? "Choose a new password"
               : "Recover your account"}
           </h1>
           <p className="text-xs text-[#70757A]">
-            {step === 3
-              ? "Your credentials have been securely updated."
-              : step === 2
-              ? "Choose a strong password with at least 6 characters."
-              : "Enter your registered email address to reset your account password."}
+            {step === "done"
+              ? "Your password has been updated. You can sign in now."
+              : step === "sent"
+              ? `If an account exists for ${email}, we sent a reset link. It works for 30 minutes.`
+              : step === "reset"
+              ? "Pick a strong password with at least 6 characters."
+              : "Enter your email address and we will send you a reset link."}
           </p>
         </div>
 
         {/* Card */}
         <div className="bg-white p-6 rounded-2xl border border-[#E8E8E5] shadow-subtle space-y-4">
-          {/* STEP 1: Verify Email Form */}
-          {step === 1 && (
-            <form onSubmit={handleVerifyEmail} className="space-y-4 text-xs">
+          {step === "request" && (
+            <form onSubmit={handleRequest} className="space-y-4 text-xs">
               <div>
                 <label className="block font-medium text-[#202124] mb-1">
                   Registered Email Address
@@ -162,20 +176,36 @@ export default function ForgotPasswordPage() {
                 disabled={isLoading}
                 className="w-full py-2.5 px-4 bg-[#202124] hover:bg-black text-white text-xs font-medium rounded-xl shadow-xs transition-all disabled:opacity-50 flex items-center justify-center gap-2"
               >
-                <span>{isLoading ? "Verifying..." : "Continue"}</span>
+                <span>{isLoading ? "Sending..." : "Send Reset Link"}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </form>
           )}
 
-          {/* STEP 2: New Password Form */}
-          {step === 2 && (
+          {step === "sent" && (
+            <div className="text-center py-2 space-y-3 text-xs text-[#70757A]">
+              <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto border border-emerald-100">
+                <Mail className="w-6 h-6" />
+              </div>
+              <p>
+                Open the link in the email to set a new password. Check the spam
+                folder if you do not see it.
+              </p>
+              <button
+                type="button"
+                onClick={() => setStep("request")}
+                className="py-2 px-3 border border-[#E8E8E5] hover:bg-[#FAFAF8] text-[#202124] text-xs font-medium rounded-xl transition-colors"
+              >
+                Use another email
+              </button>
+            </div>
+          )}
+
+          {step === "reset" && (
             <form onSubmit={handleResetPassword} className="space-y-4 text-xs">
               <div className="p-3 rounded-xl bg-[#FAFAF8] border border-[#E8E8E5] flex items-center gap-2 text-[11px] text-[#70757A]">
                 <ShieldCheck className="w-4 h-4 text-[#4468E8] shrink-0" />
-                <span>
-                  Resetting credentials for: <strong className="text-[#202124]">{email}</strong>
-                </span>
+                <span>Set a new password for your account.</span>
               </div>
 
               <div>
@@ -226,7 +256,8 @@ export default function ForgotPasswordPage() {
               <div className="flex items-center gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => setStep(1)}
+                  onClick={() => setStep("request")}
+                  aria-label="Back"
                   className="py-2.5 px-3 border border-[#E8E8E5] hover:bg-[#FAFAF8] text-[#202124] text-xs font-medium rounded-xl transition-colors"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
@@ -243,8 +274,7 @@ export default function ForgotPasswordPage() {
             </form>
           )}
 
-          {/* STEP 3: Success Screen */}
-          {step === 3 && (
+          {step === "done" && (
             <div className="text-center py-4 space-y-4">
               <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto border border-emerald-100">
                 <CheckCircle2 className="w-6 h-6" />
@@ -254,7 +284,7 @@ export default function ForgotPasswordPage() {
                   Password Successfully Changed
                 </h3>
                 <p className="text-xs text-[#70757A]">
-                  You can now log in to Buno with your newly created password.
+                  You can now log in to Buno with your new password.
                 </p>
               </div>
               <button
@@ -268,8 +298,7 @@ export default function ForgotPasswordPage() {
             </div>
           )}
 
-          {/* Back to Login footer */}
-          {step !== 3 && (
+          {step !== "done" && (
             <div className="pt-2 text-center text-xs text-[#70757A] border-t border-[#F0F0EE]">
               Remember your password?{" "}
               <Link
