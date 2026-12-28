@@ -1,0 +1,20 @@
+# Buno
+
+Buno is a free online invoice generator and a set of free PDF tools.
+
+## Site
+- Home: https://buno.waleedafzal.info/
+- Tools: https://buno.waleedafzal.info/tools
+- Login: https://buno.waleedafzal.info/auth/login
+- Register: https://buno.waleedafzal.info/auth/register
+
+## PDF tools
+- Merge PDF: https://buno.waleedafzal.info/tools/merge-pdf
+- PDF editor: https://buno.waleedafzal.info/tools/pdf-editor
+- PDF password remover: https://buno.waleedafzal.info/tools/pdf-password-remover
+- Image to PDF: https://buno.waleedafzal.info/tools/image-to-pdf
+
+## Notes
+- Free to use. No installation needed.
+- Invoices support 12 templates and multi-currency totals.
+- Private pages such as dashboard, invoices, customers, business, settings and templates are not for indexing.

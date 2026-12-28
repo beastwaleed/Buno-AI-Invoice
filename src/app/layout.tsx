@@ -14,6 +14,9 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
+  alternates: {
+    canonical: "/",
+  },
   title: "Buno — Free Invoice Generator & PDF Tools",
   description:
     "Create professional invoices free. 12 templates, multi-currency totals, PDF export, plus free PDF tools like merge, unlock, edit and image to PDF.",
