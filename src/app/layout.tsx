@@ -51,12 +51,13 @@ export default function RootLayout({
         <meta name="google-site-verification" content="DByFX9qsMQgj89QIR7Y1A1klih2CjFebJ8euZtVgyyM" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/favicon.svg" />
-        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NWLR3XHT"></script>
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-KCPH9MTDGR"></script>
         <script
           dangerouslySetInnerHTML={{
             __html: `window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());`,
+gtag('js', new Date());
+gtag('config', 'G-KCPH9MTDGR');`,
           }}
         />
       </head>
