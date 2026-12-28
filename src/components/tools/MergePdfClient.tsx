@@ -182,6 +182,16 @@ export const MergePdfClient: React.FC = () => {
     }
 
     setIsMerging(true);
+    const visitorId =
+      typeof window !== "undefined"
+        ? (localStorage.getItem("buno_visitor_id") || "anonymous")
+        : "anonymous";
+    fetch("/api/analytics/tool", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tool: "merge-pdf", status: "started", visitorId }),
+    }).catch(() => {});
+
     const toastId = toast.loading(
       mergeMode === "smart-pack"
         ? "Analyzing content & packing partial pages together..."
@@ -209,7 +219,22 @@ export const MergePdfClient: React.FC = () => {
         size: result.blob.size,
       });
       toast.success("PDFs merged successfully!", { id: toastId });
+      fetch("/api/analytics/tool", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tool: "merge-pdf",
+          status: "completed",
+          visitorId,
+          metadata: { pages: result.pageCount },
+        }),
+      }).catch(() => {});
     } catch (err: any) {
+      fetch("/api/analytics/tool", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tool: "merge-pdf", status: "failed", visitorId }),
+      }).catch(() => {});
       console.error("Merge error:", err);
       toast.error(err?.message || "Failed to merge PDF files.", { id: toastId });
     } finally {

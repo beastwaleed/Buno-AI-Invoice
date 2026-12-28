@@ -14,6 +14,9 @@ model User {
   name         String
   email        String           @unique
   passwordHash String
+  role         String           @default("user")
+  disabled     Boolean          @default(false)
+  lastActiveAt DateTime?
   avatarUrl    String?
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
@@ -21,6 +24,8 @@ model User {
   customers    Customer[]
   invoices     Invoice[]
   settings     UserSettings?
+  blogPosts    BlogPost[]
+  adminLogs    AdminActivityLog[]
 }
 
 model BusinessProfile {
@@ -158,4 +163,92 @@ model UserSettings {
   updatedAt         DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model BlogPost {
+  id             String    @id @default(cuid())
+  slug           String    @unique
+  title          String
+  excerpt        String?
+  content        String
+  featuredImage  String?
+  gallery        String?
+  imageAlt       String?
+  categories     String?
+  tags           String?
+  seoTitle       String?
+  metaDescription String?
+  canonicalUrl   String?
+  authorId       String?
+  author         User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  status         String    @default("draft")
+  publishedAt    DateTime?
+  scheduledAt    DateTime?
+  deletedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([status])
+  @@index([publishedAt])
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  url       String
+  publicId  String   @unique
+  alt       String?
+  width     Int?
+  height    Int?
+  bytes     Int?
+  format    String?
+  createdAt DateTime @default(now())
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  visitorId String
+  userId    String?
+  type      String
+  path      String?
+  referrer  String?
+  userAgent String?
+  country   String?
+  device    String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([visitorId])
+  @@index([path])
+}
+
+model ToolUsage {
+  id        String   @id @default(cuid())
+  tool      String
+  status    String
+  visitorId String?
+  userId    String?
+  metadata  String?
+  createdAt DateTime @default(now())
+
+  @@index([tool, status, createdAt])
+}
+
+model AdminActivityLog {
+  id         String   @id @default(cuid())
+  adminId    String
+  action     String
+  targetType String?
+  targetId   String?
+  details    String?
+  createdAt  DateTime @default(now())
+
+  admin User @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+}
+
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }

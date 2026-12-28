@@ -102,6 +102,15 @@ export const ImageToPdfClient: React.FC = () => {
     }
 
     setIsConverting(true);
+    const visitorId =
+      typeof window !== "undefined"
+        ? localStorage.getItem("buno_visitor_id") || "anonymous"
+        : "anonymous";
+    fetch("/api/analytics/tool", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tool: "image-to-pdf", status: "started", visitorId }),
+    }).catch(() => {});
     const toastId = toast.loading("Converting images to PDF...");
 
     try {
@@ -118,7 +127,22 @@ export const ImageToPdfClient: React.FC = () => {
         size: blob.size,
       });
       toast.success("Images converted to PDF successfully!", { id: toastId });
+      fetch("/api/analytics/tool", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tool: "image-to-pdf",
+          status: "completed",
+          visitorId,
+          metadata: { pages: pageCount },
+        }),
+      }).catch(() => {});
     } catch (err: any) {
+      fetch("/api/analytics/tool", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tool: "image-to-pdf", status: "failed", visitorId }),
+      }).catch(() => {});
       console.error("Image to PDF error:", err);
       toast.error(err?.message || "Failed to convert images to PDF.", { id: toastId });
     } finally {

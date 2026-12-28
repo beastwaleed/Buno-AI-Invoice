@@ -42,6 +42,16 @@ export const UnlockPdfClient: React.FC = () => {
     setErrorMessage(null);
     setIsUnlocking(true);
 
+    const visitorId =
+      typeof window !== "undefined"
+        ? localStorage.getItem("buno_visitor_id") || "anonymous"
+        : "anonymous";
+    fetch("/api/analytics/tool", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tool: "pdf-password-remover", status: "started", visitorId }),
+    }).catch(() => {});
+
     const toastId = toast.loading("Unlocking PDF automatically...");
 
     try {
@@ -54,7 +64,22 @@ export const UnlockPdfClient: React.FC = () => {
         unlockedType: res.unlockedType,
       });
       toast.success("PDF unlocked successfully!", { id: toastId });
+      fetch("/api/analytics/tool", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tool: "pdf-password-remover",
+          status: "completed",
+          visitorId,
+          metadata: { pages: res.pageCount },
+        }),
+      }).catch(() => {});
     } catch (err: any) {
+      fetch("/api/analytics/tool", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tool: "pdf-password-remover", status: "failed", visitorId }),
+      }).catch(() => {});
       console.error("Unlock error:", err);
       const msg =
         err?.message || "Could not unlock this PDF file. Please try another document.";

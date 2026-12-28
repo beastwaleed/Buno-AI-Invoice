@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import cloudinary from "@/lib/cloudinary";
+import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
@@ -28,6 +29,21 @@ export async function POST(req: NextRequest) {
       resource_type: "image",
       transformation: [{ quality: "auto", fetch_format: "auto" }],
     });
+
+    try {
+      await prisma.mediaAsset.create({
+        data: {
+          url: uploadResult.secure_url,
+          publicId: uploadResult.public_id,
+          format: uploadResult.format,
+          width: uploadResult.width,
+          height: uploadResult.height,
+          bytes: uploadResult.bytes,
+        },
+      });
+    } catch {
+      // Ignore duplicate media records.
+    }
 
     return NextResponse.json({
       success: true,

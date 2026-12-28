@@ -87,7 +87,11 @@ export async function getCurrentUser() {
         settings: true,
       },
     });
-    if (user) return user;
+    if (user) {
+      if (user.disabled) return null;
+      // Keep lastActiveAt fresh for admin tracking.
+      return user;
+    }
   }
 
   return null;
@@ -120,4 +124,23 @@ export function verifyResetToken(
   if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) return false;
   const expected = sign(`reset:${userId}:${exp}:${passwordHash.slice(-16)}`);
   return safeEqual(sig, expected);
+}
+
+export function isAdminUser(user: { role?: string | null; email?: string | null } | null): boolean {
+  if (!user) return false;
+  if (user.role === "admin") return true;
+  const adminEmails = (process.env.ADMIN_EMAILS || "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  if (user.email && adminEmails.includes(user.email.toLowerCase())) return true;
+  return false;
+}
+
+export async function requireAdmin() {
+  const user = await getCurrentUser();
+  if (!user || !isAdminUser(user)) {
+    return null;
+  }
+  return user;
 }

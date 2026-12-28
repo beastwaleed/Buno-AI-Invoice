@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import NextTopLoader from "nextjs-toploader";
 import { QueryProvider } from "@/providers/QueryProvider";
 import { MobileToaster } from "@/components/ui/MobileToaster";
+import { AnalyticsTracker } from "@/components/analytics/AnalyticsTracker";
 import { getSiteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -87,6 +88,7 @@ gtag('config', 'G-KCPH9MTDGR');`,
           {children}
         </QueryProvider>
         <MobileToaster />
+        <AnalyticsTracker />
       </body>
     </html>
   );
