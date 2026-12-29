@@ -46,7 +46,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <main id="main-content" className="min-h-screen bg-[#FAFAF8] flex flex-col justify-center items-center p-4 sm:p-6">
+    <div className="flex-1 flex flex-col justify-center items-center p-4 sm:p-6">
       <div className="w-full max-w-md space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-2">
@@ -146,6 +146,6 @@ export default function RegisterPage() {
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

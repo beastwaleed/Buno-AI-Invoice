@@ -29,7 +29,6 @@ import {
   Printer,
   ExternalLink,
   Code2,
-  Menu,
   FileStack,
   Unlock,
   PenLine,
@@ -37,7 +36,8 @@ import {
 } from "lucide-react";
 import { TEMPLATE_LIST, InvoiceRenderer } from "@/components/templates";
 import { InvoiceData, TemplateDefinition } from "@/types/invoice";
-import { BunoLogo } from "@/components/ui/BunoLogo";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 
 // Currencies supported in interactive hero
 type SupportedCurrency = "USD" | "PKR" | "EUR" | "INR" | "AED";
@@ -227,9 +227,6 @@ const VOICE_PROMPTS = [
 ];
 
 export const LandingPageClient: React.FC = () => {
-  // Mobile navigation drawer state
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
   // Hero interactive states
   const [heroCurrency, setHeroCurrency] = useState<SupportedCurrency>("USD");
   const [heroTemplate, setHeroTemplate] = useState<string>("classic");
@@ -259,7 +256,6 @@ export const LandingPageClient: React.FC = () => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setSelectedPreviewTemplate(null);
-        setMobileMenuOpen(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -287,122 +283,7 @@ export const LandingPageClient: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#FAFAF8] text-[#0F172A] selection:bg-neutral-900 selection:text-white flex flex-col justify-between font-sans antialiased overflow-x-clip">
-      {/* 1. Header Navigation */}
-      <header className="sticky top-0 z-40 bg-[#FAFAF8]/90 backdrop-blur-md border-b border-[#E8E8E5]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-2 focus:outline-none group">
-              <BunoLogo size="sm" />
-              <span className="hidden sm:inline-block text-[10px] font-mono font-medium px-2 py-0.5 rounded-md bg-[#F1F3F5] text-[#475569] border border-[#E2E8F0]">
-                v2.4 Production
-              </span>
-            </Link>
-          </div>
-
-          <nav className="hidden md:flex items-center gap-7 text-xs font-medium text-[#64748B]">
-            <a href="#templates" className="hover:text-[#0F172A] transition-colors">
-              Templates (12)
-            </a>
-            <a href="#pdf-tools" className="hover:text-[#0F172A] transition-colors flex items-center gap-1">
-              <span>PDF Tools</span>
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-purple-100 text-purple-700 font-bold">
-                New
-              </span>
-            </a>
-            <a href="#voice-ai" className="hover:text-[#0F172A] transition-colors">
-              Voice Intelligence
-            </a>
-            <Link href="/blog" className="hover:text-[#0F172A] transition-colors">
-              Blog
-            </Link>
-          </nav>
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link
-              href="/auth/login"
-              className="hidden sm:inline-flex px-3.5 py-1.5 text-xs font-medium text-[#475569] hover:text-[#0F172A] transition-colors"
-            >
-              Sign In
-            </Link>
-            <Link
-              href="/invoices/new"
-              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-semibold text-white bg-[#0F172A] hover:bg-black rounded-lg shadow-2xs transition-all active:scale-[0.98] whitespace-nowrap"
-            >
-              <span>Create Invoice</span>
-              <ArrowRight className="w-3 h-3 hidden xs:inline-block" />
-            </Link>
-            {/* Mobile Hamburger Menu Toggle */}
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-expanded={mobileMenuOpen}
-              className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F3F5] rounded-xl transition-colors focus:outline-none"
-              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Navigation Dropdown Drawer */}
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[#E8E8E5] bg-[#FAFAF8] px-4 py-3 space-y-3 shadow-lg animate-in slide-in-from-top-2 duration-150">
-            <div className="flex flex-col space-y-1 text-xs font-medium text-[#475569]">
-              <a
-                href="#templates"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2.5 rounded-lg hover:bg-white hover:text-[#0F172A] transition-colors flex items-center justify-between"
-              >
-                <span>Bespoke Templates</span>
-                <span className="text-[10px] font-mono text-[#64748B] bg-[#F1F3F5] px-2 py-0.5 rounded border border-[#E2E8F0]">
-                  12 Systems
-                </span>
-              </a>
-              <Link
-                href="/tools"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2.5 rounded-lg hover:bg-white hover:text-[#0F172A] transition-colors flex items-center justify-between bg-purple-50/50 text-purple-900"
-              >
-                <span className="font-semibold">Free PDF Tools Suite</span>
-                <span className="text-[10px] font-mono font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded border border-purple-200">
-                  4 Tools
-                </span>
-              </Link>
-              <a
-                href="#voice-ai"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2.5 rounded-lg hover:bg-white hover:text-[#0F172A] transition-colors"
-              >
-                Multilingual Voice AI
-              </a>
-              <Link
-                href="/blog"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2.5 rounded-lg hover:bg-white hover:text-[#0F172A] transition-colors"
-              >
-                Blog
-              </Link>
-            </div>
-
-            <div className="pt-2.5 border-t border-[#E8E8E5] grid grid-cols-2 gap-2">
-              <Link
-                href="/auth/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full min-h-[44px] flex items-center justify-center text-xs font-medium text-[#475569] bg-white border border-[#E2E8F0] rounded-xl hover:bg-[#F8FAFC]"
-              >
-                Sign In
-              </Link>
-              <Link
-                href="/auth/register"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full min-h-[44px] flex items-center justify-center text-xs font-semibold text-white bg-[#0F172A] rounded-xl hover:bg-black shadow-2xs"
-              >
-                Register
-              </Link>
-            </div>
-          </div>
-        )}
-      </header>
+      <SiteHeader />
 
       {/* 2. Hero Section */}
       <section id="main-content" className="pt-12 sm:pt-16 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto text-center space-y-6 sm:space-y-8 overflow-x-hidden">
@@ -1058,98 +939,7 @@ export const LandingPageClient: React.FC = () => {
         </div>
       </section>
 
-      {/* 8. Minimalist Production Footer */}
-      <footer className="border-t border-[#E8E8E5] bg-[#FAFAF8] py-14 px-4 sm:px-6 lg:px-8 text-xs text-[#64748B]">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <BunoLogo size="sm" showText={true} />
-            </div>
-            <p className="text-xs text-[#64748B] leading-relaxed">
-              Precision invoicing SaaS built for modern independent founders, studios, and agencies.
-            </p>
-          </div>
-
-          <div className="space-y-2.5">
-            <h4 className="font-semibold text-[#0F172A] text-xs uppercase tracking-wider">
-              Product
-            </h4>
-            <ul className="space-y-1.5">
-              <li>
-                <Link href="/invoices/new" className="hover:text-[#0F172A] transition-colors">
-                  Create Invoice
-                </Link>
-              </li>
-              <li>
-                <a href="#templates" className="hover:text-[#0F172A] transition-colors">
-                  12 Design Templates
-                </a>
-              </li>
-              <li>
-                <Link href="/dashboard" className="hover:text-[#0F172A] transition-colors">
-                  Financial Analytics
-                </Link>
-              </li>
-              <li>
-                <Link href="/business" className="hover:text-[#0F172A] transition-colors">
-                  Business Branding & Logo Cropper
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div className="space-y-2.5">
-            <h4 className="font-semibold text-[#0F172A] text-xs uppercase tracking-wider">
-              Free PDF Tools
-            </h4>
-            <ul className="space-y-1.5">
-              <li>
-                <Link href="/tools/merge-pdf" className="hover:text-[#0F172A] transition-colors">
-                  Merge PDFs
-                </Link>
-              </li>
-              <li>
-                <Link href="/tools/pdf-password-remover" className="hover:text-[#0F172A] transition-colors">
-                  PDF Password Remover
-                </Link>
-              </li>
-              <li>
-                <Link href="/tools/pdf-editor" className="hover:text-[#0F172A] transition-colors">
-                  PDF Editor
-                </Link>
-              </li>
-              <li>
-                <Link href="/tools/image-to-pdf" className="hover:text-[#0F172A] transition-colors">
-                  Image to PDF
-                </Link>
-              </li>
-              <li>
-                <Link href="/tools" className="text-[#4468E8] font-semibold hover:underline">
-                  All PDF Tools →
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-        </div>
-
-        <div className="max-w-7xl mx-auto pt-8 mt-8 border-t border-[#E8E8E5] flex flex-col sm:flex-row items-center justify-between gap-4 text-[#94A3B8]">
-          <p>© {new Date().getFullYear()} Buno AI Invoice Studio. Built by Waleed Afzal.</p>
-          <div className="flex items-center gap-4">
-            <Link href="/auth/login" className="hover:text-[#0F172A] transition-colors">
-              Sign In
-            </Link>
-            <span>&bull;</span>
-            <Link href="/auth/register" className="hover:text-[#0F172A] transition-colors">
-              Register
-            </Link>
-            <span>&bull;</span>
-            <a href="#templates" className="hover:text-[#0F172A] transition-colors">
-              Templates
-            </a>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
 
       {/* 9. Full Screen High-Res Live Template Preview Modal */}
       {selectedPreviewTemplate && (
