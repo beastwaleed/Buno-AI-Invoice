@@ -24,6 +24,7 @@ import {
   MergePdfFileItem,
   MergeMode,
   MergePageSize,
+  isValidPageSelection,
 } from "@/lib/pdf/mergePdf";
 
 export const MergePdfClient: React.FC = () => {
@@ -120,6 +121,7 @@ export const MergePdfClient: React.FC = () => {
         name: f.name,
         size: f.size,
         pageCount,
+        selectedPages: "",
       });
     }
 
@@ -144,6 +146,7 @@ export const MergePdfClient: React.FC = () => {
         name: f.name,
         size: f.size,
         pageCount,
+        selectedPages: "",
       });
     }
     setFiles((prev) => [...prev, ...newItems]);
@@ -175,10 +178,25 @@ export const MergePdfClient: React.FC = () => {
     setFiles((prev) => prev.filter((f) => f.id !== id));
   };
 
+  const handlePageRangeChange = (id: string, value: string) => {
+    setFiles((prev) =>
+      prev.map((f) => (f.id === id ? { ...f, selectedPages: value } : f))
+    );
+  };
+
   const handleMerge = async () => {
     if (files.length < 2) {
       toast.error("Please add at least 2 PDF files to merge.");
       return;
+    }
+
+    for (const item of files) {
+      if (!isValidPageSelection(item.selectedPages, item.pageCount || 1)) {
+        toast.error(
+          `Invalid page selection for ${item.name}. Use numbers or ranges like 1-3,5.`
+        );
+        return;
+      }
     }
 
     setIsMerging(true);
@@ -206,6 +224,7 @@ export const MergePdfClient: React.FC = () => {
           pageSize,
           gapPoints,
           showDivider,
+          pageRanges: files.map((f) => f.selectedPages || ""),
         }
       );
       const url = URL.createObjectURL(result.blob);
@@ -370,7 +389,7 @@ export const MergePdfClient: React.FC = () => {
                       {index + 1}
                     </span>
                     <FileText className="w-5 h-5 text-[#4468E8] shrink-0" />
-                    <div className="min-w-0">
+                    <div className="min-w-0 space-y-1.5">
                       <p className="text-xs font-semibold text-[#202124] truncate">
                         {item.name}
                       </p>
@@ -378,6 +397,20 @@ export const MergePdfClient: React.FC = () => {
                         {formatSize(item.size)} • {item.pageCount || 1}{" "}
                         {item.pageCount === 1 ? "page" : "pages"}
                       </p>
+                      <div className="flex items-center gap-1.5">
+                        <label className="text-[10px] font-medium text-[#70757A] whitespace-nowrap">
+                          Pages:
+                        </label>
+                        <input
+                          type="text"
+                          value={item.selectedPages || ""}
+                          onChange={(e) =>
+                            handlePageRangeChange(item.id, e.target.value)
+                          }
+                          placeholder="All (e.g. 1-3, 5)"
+                          className="w-full max-w-[150px] px-2 py-1 text-[11px] rounded-lg border border-[#E8E8E5] focus:outline-none focus:ring-2 focus:ring-[#4468E8]/20 font-mono"
+                        />
+                      </div>
                     </div>
                   </div>
 

@@ -6,6 +6,7 @@ export interface MergePdfFileItem {
   name: string;
   size: number;
   pageCount?: number;
+  selectedPages?: string;
 }
 
 export type MergeMode = "smart-pack" | "standard";
@@ -17,6 +18,7 @@ export interface MergePdfOptions {
   gapPoints?: number;
   marginPoints?: number;
   showDivider?: boolean;
+  pageRanges?: string[];
   onProgress?: (progress: number, current: number, total: number) => void;
 }
 
@@ -32,6 +34,62 @@ const PAGE_DIMENSIONS: Record<MergePageSize, { width: number; height: number }> 
   a4: { width: 595.28, height: 841.89 },
   letter: { width: 612, height: 792 },
 };
+
+/**
+ * Turns a page selection like "1-3, 5, 8" into zero-based page indices.
+ * An empty selection means all pages are used.
+ */
+export function parsePageSelection(
+  input: string | undefined,
+  pageCount: number
+): number[] {
+  const all = Array.from({ length: pageCount }, (_, i) => i);
+  if (!input || !input.trim()) return all;
+
+  const picked = new Set<number>();
+  for (const rawPart of input.split(",")) {
+    const part = rawPart.trim();
+    if (!part) continue;
+
+    const rangeMatch = part.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (rangeMatch) {
+      const a = Number(rangeMatch[1]);
+      const b = Number(rangeMatch[2]);
+      const start = Math.min(a, b);
+      const end = Math.max(a, b);
+      for (let n = start; n <= end; n++) {
+        if (n >= 1 && n <= pageCount) picked.add(n - 1);
+      }
+      continue;
+    }
+
+    if (/^\d+$/.test(part)) {
+      const n = Number(part);
+      if (n >= 1 && n <= pageCount) picked.add(n - 1);
+    }
+  }
+
+  return Array.from(picked).sort((a, b) => a - b);
+}
+
+/**
+ * Returns true when the selection text is not valid for the page count.
+ */
+export function isValidPageSelection(
+  input: string | undefined,
+  pageCount: number
+): boolean {
+  if (!input || !input.trim()) return true;
+  return input
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .every(
+      (p) =>
+        /^\d+\s*-\s*\d+$/.test(p) ||
+        (/^\d+$/.test(p) && Number(p) >= 1 && Number(p) <= pageCount)
+    );
+}
 
 /**
  * Inspects a rendered PDF page using pdfjs-dist to find the vertical content span
@@ -163,14 +221,19 @@ async function renderRotatedSlicePng(
  */
 async function mergeStandard(
   buffers: ArrayBuffer[],
-  onProgress?: (progress: number, current: number, total: number) => void
+  onProgress?: (progress: number, current: number, total: number) => void,
+  pageRanges?: string[]
 ): Promise<MergePdfResult> {
   const mergedPdf = await PDFDocument.create();
   let totalPages = 0;
 
   for (let i = 0; i < buffers.length; i++) {
     const srcDoc = await PDFDocument.load(buffers[i], { ignoreEncryption: true });
-    const copiedPages = await mergedPdf.copyPages(srcDoc, srcDoc.getPageIndices());
+    const selectedPages = parsePageSelection(
+      pageRanges?.[i],
+      srcDoc.getPageCount()
+    );
+    const copiedPages = await mergedPdf.copyPages(srcDoc, selectedPages);
 
     copiedPages.forEach((page) => {
       mergedPdf.addPage(page);
@@ -180,6 +243,10 @@ async function mergeStandard(
     if (onProgress) {
       onProgress(Math.round(((i + 1) / buffers.length) * 100), i + 1, buffers.length);
     }
+  }
+
+  if (totalPages === 0) {
+    throw new Error("Select at least one page to merge.");
   }
 
   const uint8Array = await mergedPdf.save();
@@ -232,8 +299,12 @@ async function mergeSmartPack(
     const srcPdfJsDoc = await pdfjsTask.promise;
 
     const numPages = srcPdfLibDoc.getPageCount();
+    const selectedPages = new Set(
+      parsePageSelection(options.pageRanges?.[fileIdx], numPages)
+    );
 
     for (let pIdx = 0; pIdx < numPages; pIdx++) {
+      if (!selectedPages.has(pIdx)) continue;
       sourcePageCount++;
       const srcPage = srcPdfLibDoc.getPage(pIdx);
       const pdfjsPage = await srcPdfJsDoc.getPage(pIdx + 1);
@@ -346,6 +417,10 @@ async function mergeSmartPack(
     }
   }
 
+  if (sourcePageCount === 0) {
+    throw new Error("Select at least one page to merge.");
+  }
+
   const uint8Array = await mergedPdf.save();
   const blob = new Blob([uint8Array as unknown as BlobPart], { type: "application/pdf" });
 
@@ -385,7 +460,7 @@ export async function mergePdfFiles(
 
   const mode = options.mode ?? "smart-pack";
   if (mode === "standard") {
-    return mergeStandard(buffers, options.onProgress);
+    return mergeStandard(buffers, options.onProgress, options.pageRanges);
   }
 
   return mergeSmartPack(buffers, options);
