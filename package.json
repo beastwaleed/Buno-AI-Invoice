@@ -25,6 +25,7 @@
     "jspdf": "^2.5.2",
     "kafkajs": "^2.2.4",
     "lucide-react": "^0.468.0",
+    "marked": "^12.0.2",
     "next": "14.2.18",
     "nextjs-toploader": "^3.9.17",
     "pdf-lib": "^1.17.1",

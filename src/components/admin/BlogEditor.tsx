@@ -183,6 +183,7 @@ export function BlogEditor({ initial, id }: BlogEditorProps) {
           <div className="max-h-[80vh] overflow-y-auto">
             <BlogPostView
               title={title || "Untitled"}
+              excerpt={excerpt}
               featuredImage={featuredImage}
               imageAlt={imageAlt}
               content={content}
@@ -215,7 +216,7 @@ export function BlogEditor({ initial, id }: BlogEditorProps) {
             ref={contentRef}
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="Write your post here. Place the cursor where you want an image, then click Insert on a gallery image."
+            placeholder="Write your post here using Markdown (## Heading, **bold**, - list, [link](url)). Place the cursor where you want an image, then click Insert on a gallery image."
             className="w-full px-3 py-2 border border-[#E8E8E5] rounded-lg text-sm font-mono"
             rows={16}
           />

@@ -12,10 +12,18 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const post = await prisma.blogPost.findUnique({ where: { slug: params.slug } });
   if (!post) return {};
+  const description = post.metaDescription || post.excerpt || "";
   return {
     title: post.seoTitle || post.title,
-    description: post.metaDescription || post.excerpt || "",
-    alternates: { canonical: post.canonicalUrl || undefined },
+    description,
+    alternates: { canonical: post.canonicalUrl || `/blog/${post.slug}` },
+    openGraph: {
+      type: "article",
+      title: post.seoTitle || post.title,
+      description,
+      url: `/blog/${post.slug}`,
+      images: post.featuredImage ? [{ url: post.featuredImage }] : undefined,
+    },
   };
 }
 
@@ -26,6 +34,8 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
   return (
     <BlogPostView
       title={post.title}
+      excerpt={post.excerpt}
+      publishedAt={post.publishedAt || post.createdAt}
       featuredImage={post.featuredImage}
       imageAlt={post.imageAlt}
       content={post.content}
