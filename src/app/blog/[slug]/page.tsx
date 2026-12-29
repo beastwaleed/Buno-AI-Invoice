@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { BlogPostView } from "@/components/blog/BlogPostView";
 
 export const dynamic = "force-dynamic";
 
@@ -23,12 +24,12 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
   if (!post || post.status !== "published" || post.deletedAt) notFound();
 
   return (
-    <article className="max-w-3xl mx-auto p-6 space-y-4">
-      <h1 className="text-3xl font-bold">{post.title}</h1>
-      {post.featuredImage && (
-        <img src={post.featuredImage} alt={post.imageAlt || post.title} className="w-full rounded-xl" />
-      )}
-      <div className="whitespace-pre-wrap text-[#202124]">{post.content}</div>
-    </article>
+    <BlogPostView
+      title={post.title}
+      featuredImage={post.featuredImage}
+      imageAlt={post.imageAlt}
+      content={post.content}
+      gallery={post.gallery}
+    />
   );
 }

@@ -312,6 +312,9 @@ export const LandingPageClient: React.FC = () => {
             <a href="#voice-ai" className="hover:text-[#0F172A] transition-colors">
               Voice Intelligence
             </a>
+            <Link href="/blog" className="hover:text-[#0F172A] transition-colors">
+              Blog
+            </Link>
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3">
@@ -372,6 +375,13 @@ export const LandingPageClient: React.FC = () => {
               >
                 Multilingual Voice AI
               </a>
+              <Link
+                href="/blog"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2.5 rounded-lg hover:bg-white hover:text-[#0F172A] transition-colors"
+              >
+                Blog
+              </Link>
             </div>
 
             <div className="pt-2.5 border-t border-[#E8E8E5] grid grid-cols-2 gap-2">

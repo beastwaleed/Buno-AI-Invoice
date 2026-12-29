@@ -115,6 +115,16 @@ export const ToolsLayout: React.FC<ToolsLayoutProps> = ({
                   </Link>
                 );
               })}
+              <Link
+                href="/blog"
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  pathname.startsWith("/blog")
+                    ? "bg-[#F5F5F3] text-[#202124] font-semibold"
+                    : "text-[#5F6368] hover:text-[#202124] hover:bg-[#FAFAF8]"
+                }`}
+              >
+                Blog
+              </Link>
             </nav>
           </div>
 
@@ -160,6 +170,17 @@ export const ToolsLayout: React.FC<ToolsLayoutProps> = ({
               <span>{t.name}</span>
             </Link>
           ))}
+          <Link
+            href="/blog"
+            aria-current={pathname.startsWith("/blog") ? "page" : undefined}
+            className={`px-3 min-h-[38px] rounded-xl text-xs font-medium shrink-0 inline-flex items-center gap-1.5 ${
+              pathname.startsWith("/blog")
+                ? "bg-[#4468E8] text-white font-semibold"
+                : "bg-white text-[#5F6368] border border-[#E8E8E5]"
+            }`}
+          >
+            <span>Blog</span>
+          </Link>
         </nav>
       </header>
 

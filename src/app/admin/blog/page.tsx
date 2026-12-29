@@ -77,19 +77,29 @@ export default function AdminBlogListPage() {
                 <td className="p-3">
                   {new Date(p.updatedAt).toLocaleDateString()}
                 </td>
-                <td className="p-3 flex gap-3">
-                  <Link
-                    href={`/admin/blog/${p.id}/edit`}
-                    className="text-[#4468E8] hover:underline"
-                  >
-                    Edit
-                  </Link>
-                  <button
-                    onClick={() => remove(p.id)}
-                    className="text-red-600 hover:underline"
-                  >
-                    Delete
-                  </button>
+                <td className="p-3">
+                  <div className="flex gap-3">
+                    <Link
+                      href={`/blog/${p.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#202124] hover:underline"
+                    >
+                      View
+                    </Link>
+                    <Link
+                      href={`/admin/blog/${p.id}/edit`}
+                      className="text-[#4468E8] hover:underline"
+                    >
+                      Edit
+                    </Link>
+                    <button
+                      onClick={() => remove(p.id)}
+                      className="text-red-600 hover:underline"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}

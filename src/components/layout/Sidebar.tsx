@@ -20,6 +20,7 @@ import {
   Unlock,
   PenLine,
   Image as ImageIcon,
+  BookOpen,
 } from "lucide-react";
 import { toast } from "sonner";
 import { BunoLogo } from "@/components/ui/BunoLogo";
@@ -43,6 +44,7 @@ const navItems = [
   { label: "Invoices", href: "/invoices", icon: FileText },
   { label: "Customers", href: "/customers", icon: Users },
   { label: "Templates", href: "/templates", icon: Palette },
+  { label: "Blog", href: "/blog", icon: BookOpen },
   { label: "Business Profile", href: "/business", icon: Building2 },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
