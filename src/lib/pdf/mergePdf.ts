@@ -7,6 +7,7 @@ export interface MergePdfFileItem {
   size: number;
   pageCount?: number;
   selectedPages?: string;
+  partSelection?: string;
 }
 
 export type MergeMode = "smart-pack" | "standard";
@@ -19,6 +20,7 @@ export interface MergePdfOptions {
   marginPoints?: number;
   showDivider?: boolean;
   pageRanges?: string[];
+  partSelections?: string[];
   onProgress?: (progress: number, current: number, total: number) => void;
 }
 
@@ -89,6 +91,65 @@ export function isValidPageSelection(
         /^\d+\s*-\s*\d+$/.test(p) ||
         (/^\d+$/.test(p) && Number(p) >= 1 && Number(p) <= pageCount)
     );
+}
+
+export interface PartSelectionFractions {
+  auto: boolean;
+  topFrac: number;
+  bottomFrac: number;
+}
+
+/**
+ * Turns a part selection into vertical fractions of a page.
+ * "whole" keeps automatic content detection.
+ */
+export function parsePartSelection(
+  input: string | undefined
+): PartSelectionFractions {
+  const value = (input || "whole").trim().toLowerCase();
+  if (value === "whole" || value === "auto" || value === "") {
+    return { auto: true, topFrac: 0, bottomFrac: 1 };
+  }
+  if (value === "top-half") return { auto: false, topFrac: 0, bottomFrac: 0.5 };
+  if (value === "bottom-half") return { auto: false, topFrac: 0.5, bottomFrac: 1 };
+  if (value === "top-third") return { auto: false, topFrac: 0, bottomFrac: 1 / 3 };
+  if (value === "middle-third")
+    return { auto: false, topFrac: 1 / 3, bottomFrac: 2 / 3 };
+  if (value === "bottom-third") return { auto: false, topFrac: 2 / 3, bottomFrac: 1 };
+
+  const customMatch = value.match(/^custom:(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/);
+  if (customMatch) {
+    const top = Math.max(0, Math.min(100, Number(customMatch[1])));
+    const bottom = Math.max(0, Math.min(100, Number(customMatch[2])));
+    const topFrac = Math.min(top, bottom) / 100;
+    const bottomFrac = Math.max(top, bottom) / 100;
+    return { auto: false, topFrac, bottomFrac };
+  }
+
+  return { auto: true, topFrac: 0, bottomFrac: 1 };
+}
+
+export function isValidPartSelection(input: string | undefined): boolean {
+  const value = (input || "whole").trim().toLowerCase();
+  if (
+    value === "whole" ||
+    value === "auto" ||
+    value === "" ||
+    value === "top-half" ||
+    value === "bottom-half" ||
+    value === "top-third" ||
+    value === "middle-third" ||
+    value === "bottom-third"
+  ) {
+    return true;
+  }
+  const customMatch = value.match(/^custom:(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/);
+  if (customMatch) {
+    const top = Number(customMatch[1]);
+    const bottom = Number(customMatch[2]);
+    return top >= 0 && top <= 100 && bottom >= 0 && bottom <= 100 && top !== bottom;
+  }
+  return false;
 }
 
 /**
@@ -222,7 +283,8 @@ async function renderRotatedSlicePng(
 async function mergeStandard(
   buffers: ArrayBuffer[],
   onProgress?: (progress: number, current: number, total: number) => void,
-  pageRanges?: string[]
+  pageRanges?: string[],
+  partSelections?: string[]
 ): Promise<MergePdfResult> {
   const mergedPdf = await PDFDocument.create();
   let totalPages = 0;
@@ -233,12 +295,40 @@ async function mergeStandard(
       pageRanges?.[i],
       srcDoc.getPageCount()
     );
-    const copiedPages = await mergedPdf.copyPages(srcDoc, selectedPages);
+    const part = parsePartSelection(partSelections?.[i]);
 
-    copiedPages.forEach((page) => {
-      mergedPdf.addPage(page);
-    });
-    totalPages += copiedPages.length;
+    for (const pageIndex of selectedPages) {
+      const srcPage = srcDoc.getPage(pageIndex);
+      const rot = ((srcPage.getRotation().angle % 360) + 360) % 360;
+
+      if (part.auto || rot !== 0) {
+        const [copied] = await mergedPdf.copyPages(srcDoc, [pageIndex]);
+        mergedPdf.addPage(copied);
+      } else {
+        const cropBox = srcPage.getCropBox();
+        const cropTop =
+          cropBox.y + cropBox.height - part.topFrac * cropBox.height;
+        const cropBottom =
+          cropBox.y + cropBox.height - part.bottomFrac * cropBox.height;
+
+        const embeddedSlice = await mergedPdf.embedPage(srcPage, {
+          left: cropBox.x,
+          right: cropBox.x + cropBox.width,
+          bottom: Math.max(cropBox.y, cropBottom),
+          top: Math.min(cropBox.y + cropBox.height, cropTop),
+        });
+
+        const sliceH = (part.bottomFrac - part.topFrac) * cropBox.height;
+        const newPage = mergedPdf.addPage([cropBox.width, sliceH]);
+        newPage.drawPage(embeddedSlice, {
+          x: 0,
+          y: 0,
+          width: cropBox.width,
+          height: sliceH,
+        });
+      }
+      totalPages += 1;
+    }
 
     if (onProgress) {
       onProgress(Math.round(((i + 1) / buffers.length) * 100), i + 1, buffers.length);
@@ -313,7 +403,14 @@ async function mergeSmartPack(
       const cropBox = srcPage.getCropBox();
 
       // Inspect visual ink bounds
-      const bounds = await detectVerticalContentFractions(pdfjsPage);
+      const part = parsePartSelection(options.partSelections?.[fileIdx]);
+      const bounds = part.auto
+        ? await detectVerticalContentFractions(pdfjsPage)
+        : {
+            topFrac: part.topFrac,
+            bottomFrac: part.bottomFrac,
+            isEmpty: false,
+          };
 
       // Skip totally blank pages when packing (unless it's the only page in the whole job)
       if (bounds.isEmpty && (numPages > 1 || buffers.length > 1)) {
@@ -460,7 +557,12 @@ export async function mergePdfFiles(
 
   const mode = options.mode ?? "smart-pack";
   if (mode === "standard") {
-    return mergeStandard(buffers, options.onProgress, options.pageRanges);
+    return mergeStandard(
+      buffers,
+      options.onProgress,
+      options.pageRanges,
+      options.partSelections
+    );
   }
 
   return mergeSmartPack(buffers, options);

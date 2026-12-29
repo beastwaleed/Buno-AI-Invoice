@@ -25,6 +25,7 @@ import {
   MergeMode,
   MergePageSize,
   isValidPageSelection,
+  isValidPartSelection,
 } from "@/lib/pdf/mergePdf";
 
 export const MergePdfClient: React.FC = () => {
@@ -122,6 +123,7 @@ export const MergePdfClient: React.FC = () => {
         size: f.size,
         pageCount,
         selectedPages: "",
+        partSelection: "whole",
       });
     }
 
@@ -147,6 +149,7 @@ export const MergePdfClient: React.FC = () => {
         size: f.size,
         pageCount,
         selectedPages: "",
+        partSelection: "whole",
       });
     }
     setFiles((prev) => [...prev, ...newItems]);
@@ -184,6 +187,33 @@ export const MergePdfClient: React.FC = () => {
     );
   };
 
+  const handlePartChange = (id: string, value: string) => {
+    setFiles((prev) =>
+      prev.map((f) =>
+        f.id === id ? { ...f, partSelection: value } : f
+      )
+    );
+  };
+
+  const handleCustomRangeChange = (
+    id: string,
+    field: "top" | "bottom",
+    value: string
+  ) => {
+    setFiles((prev) =>
+      prev.map((f) => {
+        if (f.id !== id) return f;
+        const current = f.partSelection || "custom:0:50";
+        const match = current.match(/^custom:(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/);
+        let top = match ? Number(match[1]) : 0;
+        let bottom = match ? Number(match[2]) : 50;
+        if (field === "top") top = Number(value);
+        else bottom = Number(value);
+        return { ...f, partSelection: `custom:${top}:${bottom}` };
+      })
+    );
+  };
+
   const handleMerge = async () => {
     if (files.length < 2) {
       toast.error("Please add at least 2 PDF files to merge.");
@@ -195,6 +225,10 @@ export const MergePdfClient: React.FC = () => {
         toast.error(
           `Invalid page selection for ${item.name}. Use numbers or ranges like 1-3,5.`
         );
+        return;
+      }
+      if (!isValidPartSelection(item.partSelection)) {
+        toast.error(`Invalid page part selection for ${item.name}.`);
         return;
       }
     }
@@ -225,6 +259,7 @@ export const MergePdfClient: React.FC = () => {
           gapPoints,
           showDivider,
           pageRanges: files.map((f) => f.selectedPages || ""),
+          partSelections: files.map((f) => f.partSelection || "whole"),
         }
       );
       const url = URL.createObjectURL(result.blob);
@@ -411,6 +446,74 @@ export const MergePdfClient: React.FC = () => {
                           className="w-full max-w-[150px] px-2 py-1 text-[11px] rounded-lg border border-[#E8E8E5] focus:outline-none focus:ring-2 focus:ring-[#4468E8]/20 font-mono"
                         />
                       </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <label className="text-[10px] font-medium text-[#70757A] whitespace-nowrap">
+                          Part:
+                        </label>
+                        <select
+                          value={
+                            (item.partSelection || "whole").startsWith("custom")
+                              ? "custom"
+                              : item.partSelection || "whole"
+                          }
+                          onChange={(e) => {
+                            if (e.target.value === "custom") {
+                              handlePartChange(item.id, "custom:0:50");
+                            } else {
+                              handlePartChange(item.id, e.target.value);
+                            }
+                          }}
+                          className="px-2 py-1 text-[11px] rounded-lg border border-[#E8E8E5] bg-white"
+                        >
+                          <option value="whole">Whole page</option>
+                          <option value="top-half">Top half</option>
+                          <option value="bottom-half">Bottom half</option>
+                          <option value="top-third">Top third</option>
+                          <option value="middle-third">Middle third</option>
+                          <option value="bottom-third">Bottom third</option>
+                          <option value="custom">Custom range</option>
+                        </select>
+                      </div>
+
+                      {(item.partSelection || "").startsWith("custom") && (
+                        <div className="flex items-center gap-1.5">
+                          <label className="text-[10px] text-[#70757A]">
+                            Top %
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={
+                              (item.partSelection || "custom:0:50").split(":")[1]
+                            }
+                            onChange={(e) =>
+                              handleCustomRangeChange(item.id, "top", e.target.value)
+                            }
+                            className="w-14 px-1.5 py-1 text-[11px] rounded-lg border border-[#E8E8E5] font-mono"
+                          />
+                          <label className="text-[10px] text-[#70757A]">
+                            Bottom %
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={
+                              (item.partSelection || "custom:0:50").split(":")[2]
+                            }
+                            onChange={(e) =>
+                              handleCustomRangeChange(
+                                item.id,
+                                "bottom",
+                                e.target.value
+                              )
+                            }
+                            className="w-14 px-1.5 py-1 text-[11px] rounded-lg border border-[#E8E8E5] font-mono"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
 
