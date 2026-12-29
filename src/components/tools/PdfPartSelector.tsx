@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  parsePartSelection,
-  type PartSelectionFractions,
-} from "@/lib/pdf/mergePdf";
+import { parsePartSelection } from "@/lib/pdf/mergePdf";
 
 interface Props {
   file: File;
@@ -12,23 +9,20 @@ interface Props {
   onChange: (value: string) => void;
 }
 
-const PRESETS: { label: string; value: string }[] = [
-  { label: "Whole", value: "whole" },
-  { label: "Top half", value: "top-half" },
-  { label: "Bottom half", value: "bottom-half" },
-  { label: "Top third", value: "top-third" },
-  { label: "Middle third", value: "middle-third" },
-  { label: "Bottom third", value: "bottom-third" },
-];
+type DragMode = "create" | "top" | "bottom" | "move" | null;
 
 export default function PdfPartSelector({ file, value, onChange }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [canvasHeight, setCanvasHeight] = useState(0);
-  const [dragging, setDragging] = useState<"top" | "bottom" | null>(null);
-  const parsed: PartSelectionFractions = parsePartSelection(value);
+  const [dragMode, setDragMode] = useState<DragMode>(null);
+  const parsed = parsePartSelection(value);
   const topFrac = parsed.topFrac;
   const bottomFrac = parsed.bottomFrac;
+
+  const dragStartRef = useRef<{ frac: number; top: number; bottom: number } | null>(
+    null
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -46,7 +40,7 @@ export default function PdfPartSelector({ file, value, onChange }: Props) {
       if (!container || !canvas) return;
 
       const baseViewport = page.getViewport({ scale: 1 });
-      const scale = (container.clientWidth || 220) / baseViewport.width;
+      const scale = (container.clientWidth || 260) / baseViewport.width;
       const viewport = page.getViewport({ scale });
       canvas.width = viewport.width;
       canvas.height = viewport.height;
@@ -62,73 +56,110 @@ export default function PdfPartSelector({ file, value, onChange }: Props) {
     };
   }, [file]);
 
+  const clientYToFraction = (clientY: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return 0;
+    const rect = canvas.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+  };
+
   useEffect(() => {
-    if (!dragging) return;
+    if (!dragMode) return;
     const onMove = (e: MouseEvent) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
-      const y = e.clientY - rect.top;
-      const frac = Math.max(0, Math.min(1, y / rect.height));
-      if (dragging === "top") {
+      const frac = clientYToFraction(e.clientY);
+      if (dragMode === "create") {
+        const start = dragStartRef.current?.frac ?? frac;
+        const top = Math.min(start, frac);
+        const bottom = Math.max(start, frac);
+        if (bottom - top < 0.02) return;
+        onChange(`custom:${(top * 100).toFixed(1)}:${(bottom * 100).toFixed(1)}`);
+      } else if (dragMode === "top") {
         const newTop = Math.min(frac, bottomFrac - 0.02);
         onChange(`custom:${(newTop * 100).toFixed(1)}:${(bottomFrac * 100).toFixed(1)}`);
-      } else {
+      } else if (dragMode === "bottom") {
         const newBottom = Math.max(frac, topFrac + 0.02);
         onChange(`custom:${(topFrac * 100).toFixed(1)}:${(newBottom * 100).toFixed(1)}`);
+      } else if (dragMode === "move" && dragStartRef.current) {
+        const delta = frac - dragStartRef.current.frac;
+        let newTop = dragStartRef.current.top + delta;
+        let newBottom = dragStartRef.current.bottom + delta;
+        const height = newBottom - newTop;
+        if (newTop < 0) {
+          newTop = 0;
+          newBottom = height;
+        }
+        if (newBottom > 1) {
+          newBottom = 1;
+          newTop = 1 - height;
+        }
+        onChange(`custom:${(newTop * 100).toFixed(1)}:${(newBottom * 100).toFixed(1)}`);
       }
     };
-    const onUp = () => setDragging(null);
+    const onUp = () => {
+      setDragMode(null);
+      dragStartRef.current = null;
+    };
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
     return () => {
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);
     };
-  }, [dragging, topFrac, bottomFrac, onChange]);
+  }, [dragMode, topFrac, bottomFrac, onChange]);
 
   const topPx = topFrac * canvasHeight;
   const bottomPx = bottomFrac * canvasHeight;
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-1.5">
-        {PRESETS.map((preset) => (
-          <button
-            key={preset.value}
-            type="button"
-            onClick={() => onChange(preset.value)}
-            className={`px-2 py-1 text-[10px] rounded-lg border transition-colors ${
-              value === preset.value
-                ? "bg-[#4468E8] text-white border-[#4468E8]"
-                : "bg-white text-[#202124] border-[#E8E8E5] hover:border-[#4468E8]"
-            }`}
-          >
-            {preset.label}
-          </button>
-        ))}
-      </div>
+      <p className="text-[10px] text-[#70757A]">
+        Drag on the page to select a part. Drag the blue band to move it. Drag
+        its top or bottom edge to resize it.
+      </p>
 
       <div
         ref={containerRef}
-        className="relative w-full max-w-[220px] rounded-lg border border-[#E8E8E5] overflow-hidden bg-[#FAFAF8]"
+        className="relative w-full max-w-[260px] rounded-lg border border-[#E8E8E5] overflow-hidden bg-[#FAFAF8] select-none"
       >
-        <canvas ref={canvasRef} className="block w-full h-auto" />
+        <canvas
+          ref={canvasRef}
+          className="block w-full h-auto cursor-crosshair"
+          onMouseDown={(e) => {
+            const frac = clientYToFraction(e.clientY);
+            dragStartRef.current = { frac, top: frac, bottom: frac };
+            setDragMode("create");
+          }}
+        />
         {canvasHeight > 0 && (
           <>
             <div
-              className="absolute left-0 right-0 bg-[#4468E8]/15 border-y-2 border-[#4468E8]"
-              style={{ top: topPx, height: bottomPx - topPx }}
+              className="absolute left-0 right-0 bg-[#4468E8]/20 border-y-2 border-[#4468E8] cursor-move"
+              style={{ top: topPx, height: Math.max(4, bottomPx - topPx) }}
+              onMouseDown={(e) => {
+                e.stopPropagation();
+                dragStartRef.current = {
+                  frac: clientYToFraction(e.clientY),
+                  top: topFrac,
+                  bottom: bottomFrac,
+                };
+                setDragMode("move");
+              }}
             />
             <div
-              className="absolute left-0 right-0 h-2 cursor-ns-resize bg-[#4468E8]"
+              className="absolute left-0 right-0 h-3 cursor-ns-resize bg-[#4468E8]"
               style={{ top: topPx - 1 }}
-              onMouseDown={() => setDragging("top")}
+              onMouseDown={(e) => {
+                e.stopPropagation();
+                setDragMode("top");
+              }}
             />
             <div
-              className="absolute left-0 right-0 h-2 cursor-ns-resize bg-[#4468E8]"
-              style={{ top: bottomPx - 1 }}
-              onMouseDown={() => setDragging("bottom")}
+              className="absolute left-0 right-0 h-3 cursor-ns-resize bg-[#4468E8]"
+              style={{ top: bottomPx - 2 }}
+              onMouseDown={(e) => {
+                e.stopPropagation();
+                setDragMode("bottom");
+              }}
             />
           </>
         )}
