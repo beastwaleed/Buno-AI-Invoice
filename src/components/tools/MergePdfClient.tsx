@@ -17,6 +17,7 @@ import {
   Eye,
 } from "lucide-react";
 import { toast } from "sonner";
+import PdfPartSelector from "./PdfPartSelector";
 import { ToolsLayout } from "./ToolsLayout";
 import {
   mergePdfFiles,
@@ -447,74 +448,13 @@ export const MergePdfClient: React.FC = () => {
                         />
                       </div>
 
-                      <div className="flex items-center gap-1.5">
-                        <label className="text-[10px] font-medium text-[#70757A] whitespace-nowrap">
-                          Part:
-                        </label>
-                        <select
-                          value={
-                            (item.partSelection || "whole").startsWith("custom")
-                              ? "custom"
-                              : item.partSelection || "whole"
-                          }
-                          onChange={(e) => {
-                            if (e.target.value === "custom") {
-                              handlePartChange(item.id, "custom:0:50");
-                            } else {
-                              handlePartChange(item.id, e.target.value);
-                            }
-                          }}
-                          className="px-2 py-1 text-[11px] rounded-lg border border-[#E8E8E5] bg-white"
-                        >
-                          <option value="whole">Whole page</option>
-                          <option value="top-half">Top half</option>
-                          <option value="bottom-half">Bottom half</option>
-                          <option value="top-third">Top third</option>
-                          <option value="middle-third">Middle third</option>
-                          <option value="bottom-third">Bottom third</option>
-                          <option value="custom">Custom range</option>
-                        </select>
-                      </div>
-
-                      {(item.partSelection || "").startsWith("custom") && (
-                        <div className="flex items-center gap-1.5">
-                          <label className="text-[10px] text-[#70757A]">
-                            Top %
-                          </label>
-                          <input
-                            type="number"
-                            min={0}
-                            max={100}
-                            value={
-                              (item.partSelection || "custom:0:50").split(":")[1]
-                            }
-                            onChange={(e) =>
-                              handleCustomRangeChange(item.id, "top", e.target.value)
-                            }
-                            className="w-14 px-1.5 py-1 text-[11px] rounded-lg border border-[#E8E8E5] font-mono"
-                          />
-                          <label className="text-[10px] text-[#70757A]">
-                            Bottom %
-                          </label>
-                          <input
-                            type="number"
-                            min={0}
-                            max={100}
-                            value={
-                              (item.partSelection || "custom:0:50").split(":")[2]
-                            }
-                            onChange={(e) =>
-                              handleCustomRangeChange(
-                                item.id,
-                                "bottom",
-                                e.target.value
-                              )
-                            }
-                            className="w-14 px-1.5 py-1 text-[11px] rounded-lg border border-[#E8E8E5] font-mono"
-                          />
-                        </div>
-                      )}
                     </div>
+
+                    <PdfPartSelector
+                      file={item.file}
+                      value={item.partSelection || "whole"}
+                      onChange={(val) => handlePartChange(item.id, val)}
+                    />
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
