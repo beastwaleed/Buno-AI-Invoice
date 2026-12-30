@@ -137,8 +137,15 @@ export default function PdfPartSelector({ file, value, onChange }: Props) {
               style={{ top: topPx, height: Math.max(4, bottomPx - topPx) }}
               onMouseDown={(e) => {
                 e.stopPropagation();
+                const frac = clientYToFraction(e.clientY);
+                if (topFrac <= 0.001 && bottomFrac >= 0.999) {
+                  // The whole page is selected, so dragging starts a new selection.
+                  dragStartRef.current = { frac, top: frac, bottom: frac };
+                  setDragMode("create");
+                  return;
+                }
                 dragStartRef.current = {
-                  frac: clientYToFraction(e.clientY),
+                  frac,
                   top: topFrac,
                   bottom: bottomFrac,
                 };
