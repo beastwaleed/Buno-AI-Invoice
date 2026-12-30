@@ -57,15 +57,16 @@ export async function inspectPdfProtection(
 export async function unlockPdfDocument(file: File): Promise<UnlockPdfResult> {
   const arrayBuffer = await file.arrayBuffer();
 
-  // Path 1: Vector copy for unencrypted / non-stream-encrypted PDFs (preserves crisp vector text)
+  // Path 1: Vector copy for unencrypted PDFs (preserves crisp vector text).
+  // A PDF that loads without ignoreEncryption has no encryption dictionary.
   let pdfLibDoc: PDFDocument | null = null;
   try {
-    pdfLibDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
+    pdfLibDoc = await PDFDocument.load(arrayBuffer);
   } catch {
     pdfLibDoc = null;
   }
 
-  if (pdfLibDoc && !pdfLibDoc.isEncrypted) {
+  if (pdfLibDoc) {
     const cleanDoc = await PDFDocument.create();
     const pages = await cleanDoc.copyPages(pdfLibDoc, pdfLibDoc.getPageIndices());
     pages.forEach((p) => cleanDoc.addPage(p));
@@ -96,7 +97,7 @@ export async function unlockPdfDocument(file: File): Promise<UnlockPdfResult> {
     const msg = String(err?.message || "").toLowerCase();
     if (name === "PasswordException" || msg.includes("password")) {
       throw new Error(
-        "This PDF requires a secret user open password to decrypt its encrypted content and cannot be unlocked without that password."
+        "This PDF needs a password to open. Buno cannot remove an open password without it."
       );
     }
     throw new Error("Could not read or decrypt this PDF file. Please make sure it is a valid PDF.");

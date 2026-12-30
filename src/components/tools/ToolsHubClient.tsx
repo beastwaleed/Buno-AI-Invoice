@@ -45,10 +45,10 @@ const TOOL_DETAILS = [
     color: "from-orange-500 to-amber-600",
     textColor: "text-orange-600",
     bgLight: "bg-orange-50",
-    desc: "Permanently strip open passwords and permission restrictions (print, copy, edit locks) to produce an unencrypted, fully unlocked PDF.",
+    desc: "Remove print, copy and edit restrictions automatically and produce an unlocked PDF without a password prompt.",
     features: [
       "Strips print & copy restrictions",
-      "Unlocks password-protected files",
+      "Removes print, copy and edit locks",
       "Permanently unencrypts PDFs",
       "Zero file upload to server",
     ],

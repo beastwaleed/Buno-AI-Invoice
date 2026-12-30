@@ -49,10 +49,10 @@ export default function UnlockPdfPage() {
         </h2>
         <p className="text-sm sm:text-base text-[#5F6368] leading-relaxed">
           A PDF password can stop you from opening, printing, copying, or editing a
-          file. The PDF Password Remover from Buno removes both kinds of protection.
-          It removes the open password that blocks viewing, and it removes the
-          permission password that blocks printing, copying, and editing. Everything
-          happens in your browser. Your file is not uploaded to any server.
+          file. The PDF Password Remover from Buno removes the permission
+          restrictions that block printing, copying, and editing. It does this
+          automatically, without asking for a password. Everything happens in your
+          browser. Your file is not uploaded to any server.
         </p>
         <h3 className="text-xl font-semibold">Two kinds of PDF protection</h3>
         <ul className="list-disc pl-5 space-y-2 text-sm text-[#5F6368]">
@@ -69,8 +69,8 @@ export default function UnlockPdfPage() {
         <ol className="list-decimal pl-5 space-y-2 text-sm text-[#5F6368]">
           <li>Open the PDF password remover on this page.</li>
           <li>Choose the locked PDF file from your device.</li>
-          <li>If the file has an open password, enter it when asked.</li>
-          <li>Click unlock. The tool creates a new PDF without the password.</li>
+          <li>The tool checks the file and removes print, copy and edit restrictions automatically.</li>
+          <li>Wait for the new PDF, then download it.</li>
           <li>Download the unlocked PDF.</li>
         </ol>
         <h3 className="text-xl font-semibold">When to use a PDF unlocker</h3>
@@ -91,8 +91,9 @@ export default function UnlockPdfPage() {
           <div>
             <p className="font-semibold text-sm">Can I unlock a PDF without the password?</p>
             <p className="text-sm text-[#5F6368]">
-              No. You must know the open password to remove it. The tool removes the
-              password after you enter it.
+              Yes, when the PDF only blocks printing, copying or editing. Buno removes
+              those restrictions automatically. If a PDF needs a password to open,
+              you must know that password. No tool can open it without the password.
             </p>
           </div>
           <div>
