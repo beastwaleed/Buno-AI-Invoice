@@ -8,8 +8,6 @@ import {
   Image as ImageIcon,
   ShieldCheck,
 } from "lucide-react";
-import { SiteHeader } from "@/components/layout/SiteHeader";
-import { SiteFooter } from "@/components/layout/SiteFooter";
 
 interface ToolsLayoutProps {
   children: React.ReactNode;
@@ -63,40 +61,32 @@ export const ToolsLayout: React.FC<ToolsLayoutProps> = ({
   wide = false,
 }) => {
   return (
-    <div className="min-h-screen bg-[#FAFAF8] text-[#202124] flex flex-col font-sans selection:bg-[#4468E8]/10 selection:text-[#4468E8]">
-      <SiteHeader />
-
-      {/* Main Tool Container */}
-      <main
-        id="main-content"
-        className={`flex-1 w-full mx-auto ${
-          wide
-            ? "max-w-[1600px] px-2.5 sm:px-4 lg:px-6 py-3 sm:py-4 space-y-4"
-            : "max-w-5xl px-3.5 sm:px-6 py-5 sm:py-10 space-y-6"
-        }`}
-      >
-        {/* Title Header with Security Badges */}
-        {!hideHeader && (
-          <div className="text-center space-y-2 max-w-2xl mx-auto">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/60 text-emerald-800 text-[11px] font-medium shadow-2xs">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              <span>100% Client-Side • Private &amp; Secure • No Sign-Up Needed</span>
-            </div>
-
-            <h1 className="font-serif font-bold text-2xl sm:text-3xl text-[#202124] tracking-tight">
-              {title}
-            </h1>
-            <p className="text-xs sm:text-sm text-[#70757A] leading-relaxed">
-              {subtitle}
-            </p>
+    <div
+      className={`w-full mx-auto ${
+        wide
+          ? "max-w-[1600px] px-2.5 sm:px-4 lg:px-6 py-3 sm:py-4 space-y-4"
+          : "max-w-5xl px-3.5 sm:px-6 py-5 sm:py-10 space-y-6"
+      }`}
+    >
+      {/* Title Header with Security Badges */}
+      {!hideHeader && (
+        <div className="text-center space-y-2 max-w-2xl mx-auto">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/60 text-emerald-800 text-[11px] font-medium shadow-2xs">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <span>100% Client-Side • Private &amp; Secure • No Sign-Up Needed</span>
           </div>
-        )}
 
-        {/* Tool Content Rendered Here */}
-        {children}
-      </main>
+          <h1 className="font-serif font-bold text-2xl sm:text-3xl text-[#202124] tracking-tight">
+            {title}
+          </h1>
+          <p className="text-xs sm:text-sm text-[#70757A] leading-relaxed">
+            {subtitle}
+          </p>
+        </div>
+      )}
 
-      <SiteFooter />
+      {/* Tool Content Rendered Here */}
+      {children}
     </div>
   );
 };
